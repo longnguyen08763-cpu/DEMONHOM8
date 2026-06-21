@@ -1,0 +1,228 @@
+﻿@model HeThongQuanLiThuVienGame.Models.User
+@{
+    ViewData["Title"] = "Ví điện tử";
+    var histories = ViewBag.LichSuGiaoDich as List<HeThongQuanLiThuVienGame.Models.LichSuGiaoDich> ?? new List<HeThongQuanLiThuVienGame.Models.LichSuGiaoDich>();
+}
+
+<div class="container py-5">
+    <div class="row justify-content-center mb-5">
+        <div class="col-md-6">
+            <div class="card p-4 shadow border-0 text-center" style="background-color: #1b2838 !important; color: #fff; border-radius: 12px;">
+                <h3 class="text-white fw-bold mb-4">💰 VÍ ĐIỆN TỬ</h3>
+
+                <div class="p-4 mb-4 rounded bg-dark bg-opacity-50 border border-secondary">
+                    <span class="text-white-50 d-block small mb-1">Số dư tài khoản hiện tại:</span>
+                    <span class="fs-2 fw-bold text-warning" id="currentBalanceDisplay">@Model.WalletBalance.ToString("N0") VNĐ</span>
+                </div>
+
+                <p class="text-white-50 small mb-4">Tài khoản sở hữu: <strong class="text-white">@Model.Username</strong></p>
+
+                <div class="d-flex gap-3 justify-content-center">
+                    <button type="button" class="btn btn-lg fw-bold px-4 text-dark" style="background-color: #66c0f4; border: none;" data-bs-toggle="modal" data-bs-target="#topUpModal">
+                        💵 Nạp tiền
+                    </button>
+                    <button type="button" id="btnShowHistory" class="btn btn-lg btn-outline-info fw-bold px-4">
+                        📜 Lịch sử giao dịch
+                    </button>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <div id="historySection" class="card p-4 shadow border-0 mt-4 d-none" style="background-color: #1b2838 !important; color: #fff; border-radius: 12px;">
+        <h4 class="text-white fw-bold mb-4">📝 LỊCH SỬ GIAO DỊCH CHI TIẾT</h4>
+        <div class="table-responsive">
+            <table class="table table-dark table-hover align-middle border-secondary m-0">
+                <thead>
+                    <tr class="text-white-50" style="background-color: #101822;">
+                        <th>Ngày giờ</th>
+                        <th>Vật phẩm</th>
+                        <th>Loại</th>
+                        <th class="text-end">Giá</th>
+                        <th class="text-end">Thay đổi</th>
+                        <th class="text-end">Số dư còn lại</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    @if (histories.Any())
+                    {
+                        foreach (var log in histories)
+                        {
+                            <tr>
+                                <td class="text-white-50">@log.TransactionDate.ToString("HH:mm:ss - dd/MM/yyyy")</td>
+                                <td class="fw-semibold">@log.ItemName</td>
+                                <td>
+                                    @if (log.TransactionType == "Nạp")
+                                    {
+                                        <span class="badge bg-success bg-opacity-75">Nạp tiền</span>
+                                    }
+                                    else
+                                    {
+                                        <span class="badge bg-danger bg-opacity-75">Mua game</span>
+                                    }
+                                </td>
+                                <td class="text-end fw-bold">@log.Amount.ToString("N0")đ</td>
+                                <td class="text-end fw-bold @(log.AmountChange >= 0 ? "text-success" : "text-danger")">
+                                    @(log.AmountChange >= 0 ? "+" : "")@log.AmountChange.ToString("N0")đ
+                                </td>
+                                <td class="text-end text-warning fw-bold">@log.BalanceAfter.ToString("N0")đ</td>
+                            </tr>
+                        }
+                    }
+                    else
+                    {
+                        <tr><td colspan="6" class="text-center text-white-50 py-4">Tài khoản chưa thực hiện giao dịch nào.</td></tr>
+                    }
+                </tbody>
+            </table>
+        </div>
+    </div>
+</div>
+
+<div class="modal fade" id="topUpModal" tabindex="-1" aria-labelledby="topUpModalLabel" aria-hidden="true">
+    <div class="modal-dialog modal-dialog-centered">
+        <div class="modal-content border-0 shadow" style="background-color: #1b2838; color: #fff; border-radius: 12px;">
+            <div class="modal-header border-bottom border-secondary">
+                <h5 class="modal-title fw-bold text-white" id="topUpModalLabel">💰 Chọn phương thức nạp tiền</h5>
+                <button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal" aria-label="Close"></button>
+            </div>
+            <div class="modal-body">
+                <form id="directTopUpForm">
+                    <div class="mb-3">
+                        <label class="form-label fw-semibold text-white">1. Chọn hoặc nhập số tiền muốn nạp (VNĐ):</label>
+                        <select class="form-select bg-dark text-white border-secondary mb-2" id="selectAmount" onchange="updateAmountInput(this.value)">
+                            <option value="50000">50.000 VNĐ</option>
+                            <option value="100000" selected>100.000 VNĐ</option>
+                            <option value="200000">200.000 VNĐ</option>
+                            <option value="500000">500.000 VNĐ</option>
+                            <option value="custom">Nhập số tiền khác...</option>
+                        </select>
+                        <input type="number" name="amount" id="customAmountInput" class="form-control bg-dark text-white border-secondary d-none" value="100000" min="1000" />
+                    </div>
+
+                    <div class="mb-4">
+                        <label class="form-label fw-semibold text-white">2. Chọn phương thức thanh toán:</label>
+                        <div class="d-flex gap-2">
+                            <div class="form-check flex-fill p-3 rounded border border-secondary bg-dark bg-opacity-25" style="cursor:pointer;" onclick="switchPaymentMethod('QR')">
+                                <input class="form-check-input ms-1" type="radio" name="paymentMethod" id="methodQR" value="QR" checked>
+                                <label class="form-check-label text-white fw-bold ms-2" for="methodQR">📸 Quét mã QR</label>
+                            </div>
+                            <div class="form-check flex-fill p-3 rounded border border-secondary bg-dark bg-opacity-25" style="cursor:pointer;" onclick="switchPaymentMethod('Visa')">
+                                <input class="form-check-input ms-1" type="radio" name="paymentMethod" id="methodVisa" value="Visa">
+                                <label class="form-check-label text-white fw-bold ms-2" for="methodVisa">💳 Thẻ VISA</label>
+                            </div>
+                        </div>
+                    </div>
+
+                    <div id="qrSection" class="text-center p-3 mb-4 rounded bg-white bg-opacity-10 border border-secondary">
+                        <p class="text-warning small fw-bold mb-2">Vui lòng quét mã QR bên dưới để thanh toán</p>
+                        <img id="dynamicQrCode" src="" alt="Mã QR Nạp Tiền" class="img-fluid rounded border shadow-sm mb-2" style="max-width: 200px; background: white; padding: 5px;" />
+                        <p class="text-white-50 small">Nội dung: <strong class="text-white" id="qrContent">NAP @Model.Username</strong></p>
+                    </div>
+
+                    <div id="visaSection" class="p-3 mb-4 rounded bg-white bg-opacity-10 border border-secondary d-none">
+                        <label class="form-label fw-semibold text-white">Nhập mã số thẻ Visa (Đúng 10 ký tự số):</label>
+                        <input type="text" name="visaCardNumber" id="visaCardNumber" class="form-control bg-dark text-white border-secondary text-center fs-5 fw-bold tracking-widest" placeholder="1234567890" maxlength="10" />
+                    </div>
+
+                    <div class="d-flex gap-2 border-top border-secondary pt-3">
+                        <button type="button" class="btn btn-secondary w-50 fw-bold" data-bs-dismiss="modal">Hủy bỏ</button>
+                        <button type="submit" class="btn w-50 fw-bold text-dark d-none" style="background-color: #66c0f4;" id="btnSubmitVisa">Xác nhận nạp</button>
+                    </div>
+                </form>
+            </div>
+        </div>
+    </div>
+</div>
+
+@section Scripts {
+    <script src="https://cdn.jsdelivr.net/npm/sweetalert2@11"></script>
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/animate.css/4.1.1/animate.min.css" />
+    <script>
+        $(document).ready(function () {
+            var initialAmount = $('#selectAmount').val();
+            if (initialAmount !== "custom") { $('#customAmountInput').val(initialAmount); }
+            updateQrCode();
+
+            $('#topUpModal').on('show.bs.modal', function () { $(this).appendTo('body'); });
+
+            $('#btnShowHistory').on('click', function () {
+                var historySection = $('#historySection');
+                if (historySection.hasClass('d-none')) historySection.removeClass('d-none');
+                $('html, body').animate({ scrollTop: historySection.offset().top - 20 }, 500);
+            });
+
+            $('#selectAmount').on('change', function () { updateQrCode(); });
+            $('#customAmountInput').on('input', function () { updateQrCode(); });
+        });
+
+        function updateQrCode() {
+            var selectVal = $('#selectAmount').val();
+            var amount = (selectVal === "custom") ? $('#customAmountInput').val() : selectVal;
+            if (!amount || amount < 1000) return;
+            var qrUrl = `https://qr.sepay.vn/img?bank=MB&acc=0943550727&amount=${amount}&des=${encodeURIComponent("NAP @Model.Username")}&template=compact2&_t=${new Date().getTime()}`;
+            $('#dynamicQrCode').attr('src', qrUrl).css('display', 'block');
+        }
+
+        function updateAmountInput(val) {
+            var input = document.getElementById("customAmountInput");
+            if (val === "custom") { input.classList.remove("d-none"); } else { input.classList.add("d-none"); input.value = val; }
+            updateQrCode();
+        }
+
+        function switchPaymentMethod(method) {
+            var submitBtn = $('#btnSubmitVisa');
+            if (method === 'QR') {
+                $('#methodQR').prop('checked', true);
+                $('#qrSection').removeClass('d-none');
+                $('#visaSection').addClass('d-none');
+                submitBtn.addClass('d-none');
+            } else {
+                $('#methodVisa').prop('checked', true);
+                $('#qrSection').addClass('d-none');
+                $('#visaSection').removeClass('d-none');
+                submitBtn.removeClass('d-none');
+            }
+        }
+
+        $('#directTopUpForm').on('submit', function (e) {
+            e.preventDefault();
+            var amount = $('#customAmountInput').val();
+            var visaCardNumber = $('#visaCardNumber').val();
+            
+            if (!visaCardNumber || visaCardNumber.length !== 10) {
+                Swal.fire({ icon: 'error', title: 'Lỗi', text: 'Mã thẻ Visa phải đúng 10 ký tự!' });
+                return;
+            }
+            
+            $.post('/Users/ProcessDirectTopUp', { amount: amount, paymentMethod: 'Visa', visaCardNumber: visaCardNumber }, function (response) {
+                if (response.success) {
+                    $('#topUpModal').modal('hide');
+                } else {
+                    Swal.fire({ icon: 'error', title: 'Thất bại', text: response.message });
+                }
+            });
+        });
+
+        let initialBalance = parseFloat("@Model.WalletBalance");
+        setInterval(function () {
+            fetch('/Users/GetBalance')
+                .then(response => response.json())
+                .then(data => {
+                    if (data.balance > initialBalance) {
+                        Swal.fire({
+                            title: '<h3 style="color: #75b022;">Nạp tiền thành công!</h3>',
+                            html: '<p>Số dư của bạn đã được cập nhật vào ví.</p>',
+                            icon: 'success',
+                            confirmButtonText: 'OK',
+                            confirmButtonColor: '#75b022',
+                            background: '#1b2838',
+                            color: '#fff',
+                            customClass: { popup: 'animate__animated animate__fadeInDown' }
+                        }).then(() => { window.location.reload(); });
+                        initialBalance = data.balance;
+                    }
+                });
+        }, 3000);
+    </script>
+}

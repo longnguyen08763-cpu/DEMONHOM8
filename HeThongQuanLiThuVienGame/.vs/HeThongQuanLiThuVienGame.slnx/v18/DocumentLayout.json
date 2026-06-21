@@ -1,0 +1,94 @@
+{
+  "Version": 1,
+  "WorkspaceRootPath": "C:\\Users\\ADMIN\\Desktop\\DoAnCuoiKi\\HeThongQuanLiThuVienGame\\",
+  "Documents": [
+    {
+      "AbsoluteMoniker": "D:0:0:{8ABF1FC5-BBCA-72DD-2C2B-69261D8EE19D}|HeThongQuanLiThuVienGame\\HeThongQuanLiThuVienGame.csproj|c:\\users\\admin\\desktop\\doancuoiki\\hethongquanlithuviengame\\hethongquanlithuviengame\\views\\shared\\_layout.cshtml||{40D31677-CBC0-4297-A9EF-89D907823A98}",
+      "RelativeMoniker": "D:0:0:{8ABF1FC5-BBCA-72DD-2C2B-69261D8EE19D}|HeThongQuanLiThuVienGame\\HeThongQuanLiThuVienGame.csproj|solutionrelative:hethongquanlithuviengame\\views\\shared\\_layout.cshtml||{40D31677-CBC0-4297-A9EF-89D907823A98}"
+    },
+    {
+      "AbsoluteMoniker": "D:0:0:{8ABF1FC5-BBCA-72DD-2C2B-69261D8EE19D}|HeThongQuanLiThuVienGame\\HeThongQuanLiThuVienGame.csproj|c:\\users\\admin\\desktop\\doancuoiki\\hethongquanlithuviengame\\hethongquanlithuviengame\\views\\games\\play.cshtml||{40D31677-CBC0-4297-A9EF-89D907823A98}",
+      "RelativeMoniker": "D:0:0:{8ABF1FC5-BBCA-72DD-2C2B-69261D8EE19D}|HeThongQuanLiThuVienGame\\HeThongQuanLiThuVienGame.csproj|solutionrelative:hethongquanlithuviengame\\views\\games\\play.cshtml||{40D31677-CBC0-4297-A9EF-89D907823A98}"
+    },
+    {
+      "AbsoluteMoniker": "D:0:0:{A2FE74E1-B743-11D0-AE1A-00A0C90FFFC3}|\u003CMiscFiles\u003E|ViewDataWindow_MSSQL__/_localdb__MSSQLLocalDB/ThuVienGameDB/True/SqlTable/dbo.Games.sql||{0058A1F7-65F3-4DB9-B3D0-CA7E64DD73CD}"
+    },
+    {
+      "AbsoluteMoniker": "D:0:0:{8ABF1FC5-BBCA-72DD-2C2B-69261D8EE19D}|HeThongQuanLiThuVienGame\\HeThongQuanLiThuVienGame.csproj|c:\\users\\admin\\desktop\\doancuoiki\\hethongquanlithuviengame\\hethongquanlithuviengame\\views\\library\\mylibrary.cshtml||{40D31677-CBC0-4297-A9EF-89D907823A98}",
+      "RelativeMoniker": "D:0:0:{8ABF1FC5-BBCA-72DD-2C2B-69261D8EE19D}|HeThongQuanLiThuVienGame\\HeThongQuanLiThuVienGame.csproj|solutionrelative:hethongquanlithuviengame\\views\\library\\mylibrary.cshtml||{40D31677-CBC0-4297-A9EF-89D907823A98}"
+    }
+  ],
+  "DocumentGroupContainers": [
+    {
+      "Orientation": 0,
+      "VerticalTabListWidth": 256,
+      "DocumentGroups": [
+        {
+          "DockedWidth": 200,
+          "SelectedChildIndex": 0,
+          "Children": [
+            {
+              "$type": "Document",
+              "DocumentIndex": 0,
+              "Title": "_Layout.cshtml",
+              "DocumentMoniker": "C:\\Users\\ADMIN\\Desktop\\DoAnCuoiKi\\HeThongQuanLiThuVienGame\\HeThongQuanLiThuVienGame\\Views\\Shared\\_Layout.cshtml",
+              "RelativeDocumentMoniker": "HeThongQuanLiThuVienGame\\Views\\Shared\\_Layout.cshtml",
+              "ToolTip": "C:\\Users\\ADMIN\\Desktop\\DoAnCuoiKi\\HeThongQuanLiThuVienGame\\HeThongQuanLiThuVienGame\\Views\\Shared\\_Layout.cshtml",
+              "RelativeToolTip": "HeThongQuanLiThuVienGame\\Views\\Shared\\_Layout.cshtml",
+              "ViewState": "AgIAAAAAAAAAAAAAAAAAABIAAAAMAAAAAAAAAA==",
+              "Icon": "ae27a6b0-e345-4288-96df-5eaf394ee369.000759|",
+              "WhenOpened": "2026-06-21T05:31:47.454Z",
+              "EditorCaption": ""
+            },
+            {
+              "$type": "Bookmark",
+              "Name": "ST:0:0:{40ea2e6b-2121-4bb8-a43e-c83c04b51041}"
+            },
+            {
+              "$type": "Bookmark",
+              "Name": "ST:0:0:{fbcae063-e2c0-4ab1-a516-996ea3dafb72}"
+            },
+            {
+              "$type": "Bookmark",
+              "Name": "ST:0:0:{3ae79031-e1bc-11d0-8f78-00a0c9110057}"
+            },
+            {
+              "$type": "Document",
+              "DocumentIndex": 2,
+              "Title": "dbo.Games.sql",
+              "DocumentMoniker": "ViewDataWindow_MSSQL__/_localdb__MSSQLLocalDB/ThuVienGameDB/True/SqlTable/dbo.Games.sql",
+              "ToolTip": "ViewDataWindow_MSSQL__/_localdb__MSSQLLocalDB/ThuVienGameDB/True/SqlTable/dbo.Games.sql",
+              "Icon": "ae27a6b0-e345-4288-96df-5eaf394ee369.000826|",
+              "WhenOpened": "2026-06-19T06:07:37.518Z"
+            },
+            {
+              "$type": "Document",
+              "DocumentIndex": 1,
+              "Title": "Play.cshtml",
+              "DocumentMoniker": "C:\\Users\\ADMIN\\Desktop\\DoAnCuoiKi\\HeThongQuanLiThuVienGame\\HeThongQuanLiThuVienGame\\Views\\Games\\Play.cshtml",
+              "RelativeDocumentMoniker": "HeThongQuanLiThuVienGame\\Views\\Games\\Play.cshtml",
+              "ToolTip": "C:\\Users\\ADMIN\\Desktop\\DoAnCuoiKi\\HeThongQuanLiThuVienGame\\HeThongQuanLiThuVienGame\\Views\\Games\\Play.cshtml",
+              "RelativeToolTip": "HeThongQuanLiThuVienGame\\Views\\Games\\Play.cshtml",
+              "ViewState": "AgIAAAAAAAAAAAAAAAAAAB8AAAAGAAAAAAAAAA==",
+              "Icon": "ae27a6b0-e345-4288-96df-5eaf394ee369.000759|",
+              "WhenOpened": "2026-06-15T12:41:16.605Z",
+              "EditorCaption": ""
+            },
+            {
+              "$type": "Document",
+              "DocumentIndex": 3,
+              "Title": "MyLibrary.cshtml",
+              "DocumentMoniker": "C:\\Users\\ADMIN\\Desktop\\DoAnCuoiKi\\HeThongQuanLiThuVienGame\\HeThongQuanLiThuVienGame\\Views\\Library\\MyLibrary.cshtml",
+              "RelativeDocumentMoniker": "HeThongQuanLiThuVienGame\\Views\\Library\\MyLibrary.cshtml",
+              "ToolTip": "C:\\Users\\ADMIN\\Desktop\\DoAnCuoiKi\\HeThongQuanLiThuVienGame\\HeThongQuanLiThuVienGame\\Views\\Library\\MyLibrary.cshtml",
+              "RelativeToolTip": "HeThongQuanLiThuVienGame\\Views\\Library\\MyLibrary.cshtml",
+              "ViewState": "AgIAAFEAAAAAAAAAAAAAwHYAAAAIAAAAAAAAAA==",
+              "Icon": "ae27a6b0-e345-4288-96df-5eaf394ee369.000759|",
+              "WhenOpened": "2026-06-15T12:33:21.241Z"
+            }
+          ]
+        }
+      ]
+    }
+  ]
+}

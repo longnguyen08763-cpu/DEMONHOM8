@@ -1,0 +1,257 @@
+﻿<!DOCTYPE html>
+<html lang="vi">
+<head>
+    <meta charset="UTF-8">
+    <title>Dark Forest Demo</title>
+    <style>
+        html, body {
+            margin: 0;
+            padding: 0;
+            background: #0a0a12;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            font-family: 'Georgia', serif;
+            color: #cfd8e6;
+            overflow: hidden;
+            height: 100%;
+        }
+        #title {
+            margin-top: 14px;
+            font-size: 22px;
+            letter-spacing: 4px;
+            color: #a8c0e8;
+            text-shadow: 0 0 12px rgba(140,180,255,0.6);
+        }
+        #gameCanvas {
+            margin-top: 10px;
+            border: 2px solid #2a3550;
+            box-shadow: 0 0 40px rgba(80,100,180,0.35);
+            background: #0d0f1a;
+            image-rendering: pixelated;
+        }
+        #hud {
+            width: 800px;
+            margin-top: 8px;
+            display: flex;
+            justify-content: space-between;
+            font-size: 13px;
+            color: #8fa3c8;
+        }
+        #help {
+            margin-top: 6px;
+            font-size: 12px;
+            color: #5f6f95;
+            text-align: center;
+            line-height: 1.6;
+        }
+        .bar {
+            width: 160px;
+            height: 10px;
+            background: #1a1f30;
+            border: 1px solid #3a4566;
+            border-radius: 3px;
+            overflow: hidden;
+        }
+        .barFill {
+            height: 100%;
+            background: linear-gradient(90deg,#7fd0ff,#a8e0ff);
+        }
+    </style>
+</head>
+<body>
+
+    <div id="title">✦ THE SUNKEN GROVE ✦</div>
+    <canvas id="gameCanvas" width="800" height="450"></canvas>
+
+    <div id="hud">
+        <div>Linh hồn (HP) <div class="bar"><div id="hpBar" class="barFill" style="width:100%"></div></div></div>
+        <div id="status">Chạm vào Hồn Ma để chiến đấu</div>
+        <div style="width: 162px;"></div> 
+    </div>
+
+    <div id="help">
+        ← → di chuyển &nbsp;|&nbsp; Space / W nhảy (nhảy đôi) &nbsp;|&nbsp; J tấn công &nbsp;|&nbsp; Tiêu diệt Hồn Ma để hồi máu
+    </div>
+
+    <script>
+        let loadedAssets = 0;
+        // ĐÃ SỬA: Tăng lên 8 để tính thêm 1 slot ảnh ngoại hình của Sói bên file wolf.js
+        const totalAssets = 8; 
+        function assetLoaded() { 
+            loadedAssets++; 
+        }
+    </script>
+
+    <script src="player/player.js"></script>
+    <script src="enemys/wolf.js"></script>
+    <script src="enemys/Boss.js"></script>
+    <script src="maps/map1.js"></script> 
+    <script src="maps/map2.js"></script> 
+    
+    <script>
+        const canvas = document.getElementById('gameCanvas');
+        const ctx = canvas.getContext('2d');
+        const W = canvas.width, H = canvas.height;
+
+        // Tắt khử răng cưa ngay từ lõi canvas chính
+        ctx.imageSmoothingEnabled = false;
+
+        // ---------- Khởi tạo Đối tượng Map & Player ----------
+        let currentMap = map1; // Bắt đầu ở Map 1
+        const player = new Player();
+
+        // ---------- Input ----------
+        const keys = {};
+        window.addEventListener('keydown', e => {
+            keys[e.code] = true;
+            if (e.code === 'KeyJ') player.attack();
+        });
+        window.addEventListener('keyup', e => keys[e.code] = false);
+
+        // ---------- World ----------
+        const GRAVITY = 0.55;
+        const GROUND_FRICTION = 0.85;
+
+        function rectsOverlap(a, b) {
+            return a.x < b.x + b.w && a.x + a.w > b.x && a.y < b.y + b.h && a.y + a.h > b.y;
+        }
+
+        // ---------- ĐÃ SỬA: QUẢN LÝ QUÁI VẬT DỰA VÀO DỮ LIỆU MAP ----------
+        const enemies = [];
+
+        // Hàm tự động quét mảng dữ liệu của Map hiện tại để sinh ra các thực thể quái vật tương ứng
+        function spawnEnemies() {
+            enemies.length = 0; // Xóa sạch quái cũ khi chuyển cảnh hoặc hồi sinh
+            if (currentMap.enemyData && Array.isArray(currentMap.enemyData)) {
+                currentMap.enemyData.forEach(data => {
+                    enemies.push(new Wolf(data.x, data.y, data.minX, data.maxX, data.offsetY));
+                });
+            }
+        }
+
+        // Gọi sinh quái vật lần đầu tiên khi vào game (Mặc định nạp quái Map 1)
+        spawnEnemies();
+
+        let statusText = "Chạm vào Hồn Ma để chiến đấu";
+
+        function update() {
+            // 1. Cập nhật hiệu ứng Map và truyền hành động chuyển cảnh (Callback) vào bên trong
+            currentMap.update(W, H, player, () => {
+                currentMap = map2; 
+                map2.onEnter();        // Đổi dữ liệu sang Map 2
+                player.x = 15;             // Ném người chơi xuất hiện ở rìa bên trái map mới
+                spawnEnemies();            // ĐÃ SỬA: Tự động sinh quái vật của Map 2 (nếu có định nghĩa enemyData)
+                statusText = "Bạn đã bước vào Lãnh Địa Boss!";
+            });
+
+            // Lấy trực tiếp mảng va chạm của Map hiện tại để truyền cho Player tính vật lý
+            let platforms = currentMap.platforms;
+
+            // 2. Cập nhật vị trí và trạng thái nội tại của Player
+            player.update(keys, platforms, W, H, GRAVITY, GROUND_FRICTION);
+
+            // ---------- VÒNG LẶP CẬP NHẬT TRẠNG THÁI QUÁI VẬT & TƯƠNG TÁC ----------
+            for (const e of enemies) {
+                if (player.hp > 0 && player.attackTimer > 4 && e.alive) {
+                    const reach = 35;
+                    const hitbox = {
+                        x: player.facing > 0 ? player.x + player.w : player.x - reach,
+                        y: player.y - 4, w: reach, h: player.h + 8
+                    };
+                    if (rectsOverlap(hitbox, e) && e.hitFlash <= 0) {
+                        e.hp -= 12;
+                        e.hitFlash = 8;
+                        if (e.hp <= 0) {
+                            e.alive = false;
+                            statusText = "Hồn Ma đã được giải thoát. +20 Linh hồn";
+                            player.hp = Math.min(player.maxHp, player.hp + 20);
+                        }
+                    }
+                }
+
+                if (player.hp > 0) {
+                    const enemyAlert = e.update(player);
+                    if (enemyAlert) statusText = enemyAlert;
+                } else {
+                    e.update({ x: -999, y: -999, w: 0, h: 0, hp: 0 });
+                }
+            }
+
+            if (player.hp <= 0) {
+                player.hp = 0;
+                statusText = "Bạn đã ngã xuống... (nhấn R để thử lại)";
+                if (keys['KeyR']) {
+                    player.reset(); 
+                    currentMap = map1; // Hồi sinh thì chuyển game về lại Map 1
+                    if (typeof map1.reset === 'function') {
+                        map1.reset();
+                    }
+                    // ĐÃ SỬA: Gọi hàm tự động nạp lại quái vật từ file maps/map1.js
+                    spawnEnemies(); 
+                    
+                    for (const e of enemies) { e.reset(); }
+                    statusText = "Chạm vào Hồn Ma để chiến đấu";
+                }
+            }
+
+            document.getElementById('hpBar').style.width = Math.max(0, (player.hp / player.maxHp * 100)) + '%';
+            document.getElementById('status').textContent = statusText;
+        }
+
+        function draw() {
+            // 1. Vẽ Map hiện tại linh hoạt (Map 1 hoặc Map 2)
+            currentMap.draw(ctx, W, H);
+
+            // 2. Vẽ quái vật lên trên nền map
+            for (const e of enemies) {
+                e.draw(ctx);
+                if (e.alive) {
+                    const barW = e.w;          
+                    const barH = 4;            
+                    const barX = e.x;          
+                    const barY = e.y - 12;     
+
+                    ctx.fillStyle = 'rgba(0, 0, 0, 0.6)';
+                    ctx.fillRect(barX, barY, barW, barH);
+
+                    const hpPercent = Math.max(0, e.hp / e.maxHp);
+                    ctx.fillStyle = '#ff4d4d'; 
+                    ctx.fillRect(barX, barY, barW * hpPercent, barH);
+                }
+            }
+
+            // 3. Vẽ Player lên trên cùng
+            player.draw(ctx, loadedAssets, totalAssets);
+
+            // 4. Giao diện chết (UI báo tử)
+            if (player.hp <= 0) {
+                ctx.fillStyle = 'rgba(4, 5, 10, 0.65)';
+                ctx.fillRect(0, 0, W, H);
+
+                ctx.textAlign = 'center';
+                ctx.textBaseline = 'middle';
+                
+                ctx.font = 'bold 46px Georgia';
+                ctx.fillStyle = '#cc2929';
+                ctx.shadowColor = 'rgba(255, 0, 0, 0.5)';
+                ctx.shadowBlur = 15;
+                ctx.fillText('GAME OVER', W / 2, H / 2 - 20); 
+
+                ctx.font = 'italic 15px Georgia';
+                ctx.fillStyle = '#a3b2cc';
+                ctx.shadowBlur = 0; 
+                ctx.fillText("Nhấn 'R' để quay lại Grove", W / 2, H / 2 + 25);
+            }
+
+            requestAnimationFrame(loop);
+        }
+
+        function loop() {
+            update();
+            draw();
+        }
+        loop();
+    </script>
+</body>
+</html>

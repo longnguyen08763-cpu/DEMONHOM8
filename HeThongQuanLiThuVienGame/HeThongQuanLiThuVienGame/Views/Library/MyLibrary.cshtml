@@ -1,0 +1,305 @@
+@model IEnumerable<HeThongQuanLiThuVienGame.Models.Game>
+
+<div style="display:none;">
+    @Html.AntiForgeryToken()
+</div>
+
+@{
+    ViewData["Title"] = "Thư viện trò chơi của tôi";
+}
+
+<div class="container-fluid bg-dark text-light py-5 min-vh-100" style="margin-top: -24px; background: linear-gradient(180deg, #1b2838 0%, #141f2c 100%);">
+    <div class="container" style="max-width: 1100px;">
+
+        <div class="d-flex align-items-center justify-content-between mb-4 border-bottom border-secondary pb-3">
+            <div>
+                <h2 class="fw-bold text-white mb-1">🎮 THƯ VIỆN TRÒ CHƠI</h2>
+                <p class="text-muted small m-0">Nơi lưu trữ những tựa game bản quyền cá nhân của bạn</p>
+            </div>
+            <a asp-controller="Games" asp-action="Index" class="btn btn-outline-info btn-sm fw-bold">
+                🛍️ Ghé thăm cửa hàng
+            </a>
+        </div>
+
+        @if (Model == null || !Model.Any())
+        {
+            <div class="text-center py-5 rounded-3" style="background-color: #172030; border: 1px dashed #2a475e;">
+                <div class="fs-1 text-muted mb-3">📭</div>
+                <h5 class="text-white-50">Thư viện của bạn hiện đang trống rỗng!</h5>
+                <p class="text-secondary small">Bạn chưa sở hữu bất kỳ trò chơi nào. Hãy đến cửa hàng để mua game nhé.</p>
+                <a asp-controller="Games" asp-action="Index" class="btn btn-primary btn-sm fw-bold mt-2" style="background-color: #107c11; border: none;">
+                    Tìm kiếm Game ngay
+                </a>
+            </div>
+        }
+        else
+        {
+            <div class="row row-cols-1 row-cols-md-3 g-4">
+                @foreach (var game in Model)
+                {
+                    <div class="col">
+                        <div class="card h-100 border-0 shadow-lg text-light transition-hover" style="background-color: #172030; border-radius: 8px; overflow: hidden;">
+
+                            <div class="position-relative">
+                                <img src="@(string.IsNullOrEmpty(game.ImageUrl) ? "https://images.unsplash.com/photo-1542751371-adc38448a05e?q=80&w=1000" : game.ImageUrl)"
+                                     class="card-img-top w-100"
+                                     style="height: 180px; object-fit: cover;"
+                                     alt="@game.Title" />
+                                <span class="position-absolute bottom-0 end-0 bg-dark text-info small fw-bold px-2 py-1 m-2 rounded" style="font-size: 0.75rem; opacity: 0.9;">
+                                    ✓ ĐÃ SỞ HỮU
+                                </span>
+                            </div>
+
+                            <div class="card-body d-flex flex-column justify-content-between p-3">
+                                <div>
+                                    <h5 class="card-title fw-bold text-white text-truncate mb-1">@game.Title</h5>
+                                    <div class="mb-3">
+                                        @if (!string.IsNullOrEmpty(game.Genre))
+                                        {
+                                            foreach (var tag in game.Genre.Split(','))
+                                            {
+                                                <span class="badge bg-secondary me-1" style="font-size: 0.7rem; background-color: #2a475e !important;">@tag.Trim()</span>
+                                            }
+                                        }
+                                    </div>
+                                </div>
+
+                                <div class="d-grid gap-2 mt-2">
+                                    @{
+                                        var states = ViewBag.GameStates as Dictionary<int, HeThongQuanLiThuVienGame.Controllers.GameStateInfo>;
+                                        var state = states != null && states.ContainsKey(game.Id) ? states[game.Id] : null;
+                                    }
+
+                                    @if (state != null && state.IsZip)
+                                    {
+                                        @if (state.Status == "Installed")
+                                        {
+                                            <button onclick="launchGame(@game.Id)" class="btn btn-success btn-sm fw-bold text-dark py-2 btn-play-game" id="btn-action-@game.Id">
+                                                ▶ CHƠI
+                                            </button>
+                                            <div class="text-center mt-1">
+                                                <small class="text-success" style="font-size: 0.75rem;">
+                                                    📍 Đã cài tại: <span class="text-white-50 text-break">@state.InstallPath</span>
+                                                </small>
+                                                <br />
+                                                <a href="javascript:void(0)" onclick="showInstallSection(@game.Id)" class="text-info small" style="font-size: 0.7rem; text-decoration: none;">
+                                                    ⚙️ Cài lại / Đổi thư mục
+                                                </a>
+                                            </div>
+
+                                            <!-- Re-install section (hidden by default) -->
+                                            <div id="install-section-@game.Id" style="display: none;" class="mt-2 p-2 rounded bg-dark border border-secondary text-start">
+                                                <label class="form-label small text-white-50 mb-1" style="font-size: 0.75rem;">Thư mục giải nén:</label>
+                                                <div class="input-group input-group-sm mb-2">
+                                                    <input type="text" class="form-control bg-black text-light border-secondary" id="install-path-@game.Id" value="@state.InstallPath" />
+                                                </div>
+                                                <button onclick="installGame(@game.Id)" class="btn btn-info btn-sm fw-bold w-100 text-dark" id="btn-install-@game.Id">
+                                                    📥 Giải nén lại
+                                                </button>
+                                            </div>
+                                        }
+                                        else if (state.Status == "MissingExecutable")
+                                        {
+                                            <div class="alert alert-warning p-2 mb-1 text-center small" style="font-size: 0.72rem; border-radius: 6px; line-height: 1.2; background-color: rgba(255, 193, 7, 0.1); border-color: rgba(255, 193, 7, 0.2); color: #ffc107;">
+                                                ⚠️ Thư mục tồn tại nhưng thiếu file chạy (.exe)
+                                            </div>
+                                            <div id="install-section-@game.Id" class="p-2 rounded bg-dark border border-warning text-start">
+                                                <label class="form-label small text-white-50 mb-1" style="font-size: 0.75rem;">Vị trí cài đặt:</label>
+                                                <div class="input-group input-group-sm mb-2">
+                                                    <input type="text" class="form-control bg-black text-light border-secondary" id="install-path-@game.Id" value="@state.InstallPath" />
+                                                </div>
+                                                <button onclick="installGame(@game.Id)" class="btn btn-warning btn-sm fw-bold w-100 text-dark" id="btn-install-@game.Id">
+                                                    📥 Cài đặt (Cập nhật)
+                                                </button>
+                                            </div>
+                                        }
+                                        else
+                                        {
+                                            <div id="install-section-@game.Id" class="p-2 rounded bg-dark border border-secondary text-start">
+                                                <label class="form-label small text-white-50 mb-1" style="font-size: 0.75rem;">Chọn nơi cài đặt game:</label>
+                                                <div class="input-group input-group-sm mb-2">
+                                                    <input type="text" class="form-control bg-black text-light border-secondary" id="install-path-@game.Id" value="@state.InstallPath" />
+                                                </div>
+                                                <button onclick="installGame(@game.Id)" class="btn btn-primary btn-sm fw-bold w-100" style="background-color: #107c11; border: none;" id="btn-install-@game.Id">
+                                                    📥 Cài đặt
+                                                </button>
+                                            </div>
+                                        }
+                                    }
+                                    else if (!string.IsNullOrEmpty(game.WebGamePath))
+                                    {
+                                        <a asp-controller="Games" asp-action="Play" asp-route-id="@game.Id" class="btn btn-success btn-sm fw-bold text-white py-2 btn-play-game">
+                                            ▶ CHƠI NGAY
+                                        </a>
+                                    }
+                                    else
+                                    {
+                                        <div class="text-center py-1.5 rounded-2 border border-danger border-opacity-20 style-missing-source" style="background-color: rgba(220, 53, 69, 0.1);">
+                                            <span class="text-danger fw-bold small">❌ Chưa có mã nguồn game</span>
+                                        </div>
+                                    }
+
+                                    <a asp-controller="Games" asp-action="Details" asp-route-id="@game.Id" class="btn btn-info btn-sm fw-bold text-dark" style="background-color: #54a4d4; border: none;">
+                                        🎮 Xem trang sản phẩm
+                                    </a>
+                                </div>
+                            </div>
+
+                        </div>
+                    </div>
+                }
+            </div>
+        }
+
+    </div>
+</div>
+
+<style>
+    .transition-hover {
+        transition: transform 0.2s ease-in-out, box-shadow 0.2s ease-in-out;
+    }
+
+        .transition-hover:hover {
+            transform: translateY(-5px);
+            box-shadow: 0 10px 20px rgba(0,0,0,0.5) !important;
+        }
+
+    /* Custom CSS cho nút chơi màu xanh lá rực rỡ phong cách Gaming */
+    .btn-play-game {
+        background-color: #a4cf43 !important; /* Xanh lá mạ rực rỡ phong cách Steam */
+        border: none !important;
+        color: #171a21 !important; /* Chữ tối màu cho dễ đọc */
+        transition: background 0.2s;
+    }
+
+        .btn-play-game:hover {
+            background-color: #bbf14b !important;
+            box-shadow: 0 0 10px rgba(164, 207, 67, 0.4);
+        }
+
+    .style-missing-source {
+        padding-top: 6px;
+        padding-bottom: 6px;
+    }
+</style>
+
+@section Scripts {
+    <script>
+        function showInstallSection(gameId) {
+            var section = document.getElementById("install-section-" + gameId);
+            if (section) {
+                if (section.style.display === "none") {
+                    section.style.display = "block";
+                } else {
+                    section.style.display = "none";
+                }
+            }
+        }
+
+        function installGame(gameId) {
+            var pathInput = document.getElementById("install-path-" + gameId);
+            var installPath = pathInput ? pathInput.value : "";
+            var btn = document.getElementById("btn-install-" + gameId);
+
+            if (!installPath.trim()) {
+                alert("Vui lòng nhập đường dẫn cài đặt!");
+                return;
+            }
+
+            if (btn) {
+                btn.disabled = true;
+                btn.innerHTML = '<span class="spinner-border spinner-border-sm" role="status" aria-hidden="true"></span> Đang cài đặt...';
+            }
+
+            // Get AntiForgeryToken
+            var token = document.querySelector('input[name="__RequestVerificationToken"]');
+            var headers = {};
+            if (token) {
+                headers['RequestVerificationToken'] = token.value;
+            }
+
+            var formData = new FormData();
+            formData.append("gameId", gameId);
+            formData.append("installPath", installPath);
+
+            fetch('/Library/InstallGame', {
+                method: 'POST',
+                headers: headers,
+                body: formData
+            })
+            .then(response => response.json())
+            .then(data => {
+                if (data.success) {
+                    alert(data.message);
+                    location.reload();
+                } else {
+                    alert("Lỗi: " + data.message);
+                    if (btn) {
+                        btn.disabled = false;
+                        btn.innerHTML = '📥 Cài đặt';
+                    }
+                }
+            })
+            .catch(error => {
+                console.error("Error:", error);
+                alert("Đã xảy ra lỗi kết nối với máy chủ!");
+                if (btn) {
+                    btn.disabled = false;
+                    btn.innerHTML = '📥 Cài đặt';
+                }
+            });
+        }
+
+        function launchGame(gameId) {
+            var btn = document.getElementById("btn-action-" + gameId);
+            var originalHtml = btn ? btn.innerHTML : "";
+
+            if (btn) {
+                btn.disabled = true;
+                btn.innerHTML = '<span class="spinner-border spinner-border-sm" role="status" aria-hidden="true"></span> Đang chạy...';
+            }
+
+            // Get AntiForgeryToken
+            var token = document.querySelector('input[name="__RequestVerificationToken"]');
+            var headers = {};
+            if (token) {
+                headers['RequestVerificationToken'] = token.value;
+            }
+
+            var formData = new FormData();
+            formData.append("gameId", gameId);
+
+            fetch('/Library/LaunchGame', {
+                method: 'POST',
+                headers: headers,
+                body: formData
+            })
+            .then(response => response.json())
+            .then(data => {
+                if (data.success) {
+                    // Show a quick success message but keep the play button clickable
+                    setTimeout(function() {
+                        if (btn) {
+                            btn.disabled = false;
+                            btn.innerHTML = originalHtml;
+                        }
+                    }, 2000);
+                } else {
+                    alert("Không thể khởi động game: " + data.message);
+                    if (btn) {
+                        btn.disabled = false;
+                        btn.innerHTML = originalHtml;
+                    }
+                }
+            })
+            .catch(error => {
+                console.error("Error:", error);
+                alert("Đã xảy ra lỗi khi kết nối với máy chủ!");
+                if (btn) {
+                    btn.disabled = false;
+                    btn.innerHTML = originalHtml;
+                }
+            });
+        }
+    </script>
+}

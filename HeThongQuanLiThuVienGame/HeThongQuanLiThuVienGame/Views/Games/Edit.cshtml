@@ -1,0 +1,192 @@
+﻿@model HeThongQuanLiThuVienGame.Models.Game
+
+@{
+    ViewData["Title"] = "Chỉnh sửa game: " + Model.Title;
+}
+
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/swiper@11/swiper-bundle.min.css" />
+
+<div class="container" style="max-width: 600px; margin-top: 30px;">
+
+    <!-- Slider Banner -->
+    <div class="swiper mySwiper mb-4" style="border-radius: 12px; height: 250px; background-color: #000; position: relative;">
+        <div class="swiper-wrapper">
+            <div class="swiper-slide"><img src="@Model.ImageUrl" style="width:100%; height:100%; object-fit:cover;" /></div>
+            <div class="swiper-slide"><img src="https://via.placeholder.com/600x250?text=Banner+2" style="width:100%; height:100%; object-fit:cover;" /></div>
+            <div class="swiper-slide"><img src="https://via.placeholder.com/600x250?text=Banner+3" style="width:100%; height:100%; object-fit:cover;" /></div>
+        </div>
+        <!-- Các nút mũi tên -->
+        <div class="swiper-button-next" style="color: #66c0f4; transform: scale(0.6);"></div>
+        <div class="swiper-button-prev" style="color: #66c0f4; transform: scale(0.6);"></div>
+    </div>
+
+    <div class="card shadow border-0 bg-dark text-light">
+        <div class="card-body p-5" style="background-color: #1b2838; border-radius: 8px;">
+            <h2 class="text-center fw-bold text-info mb-4">CHỈNH SỬA THÔNG TIN GAME</h2>
+            <p class="text-muted text-center small">Mã ID trò chơi: @Model.Id</p>
+            <hr class="border-secondary" />
+
+            <form asp-action="Edit" method="post" id="editGameForm">
+                <div asp-validation-summary="ModelOnly" class="text-danger mb-3"></div>
+                <input type="hidden" asp-for="Id" />
+
+                <div class="mb-3">
+                    <label class="form-label fw-bold small text-white-50">Tên Trò Chơi</label>
+                    <input asp-for="Title" class="form-control bg-secondary text-white border-0" required />
+                    <span asp-validation-for="Title" class="text-danger small"></span>
+                </div>
+
+                <div class="mb-3">
+                    <label class="form-label fw-bold small text-white-50">Thể Loại Game (Chọn lại các tag)</label>
+                    <select id="genre-select" name="selectedGenres" class="form-select" multiple required>
+                        @{
+                            var currentGenres = !string.IsNullOrEmpty(Model.Genre)
+                                ? Model.Genre.Split(',').Select(t => t.Trim()).ToList()
+                                : new List<string>();
+                            var availableGenres = new[] { "Hành động", "Phiêu lưu", "Nhập vai (RPG)", "Chiến thuật", "Mô phỏng", "Sinh tồn", "Thế giới mở", "Kinh dị", "Bắn súng (FPS)", "Soulslike", "Anime", "Chơi đơn", "Chơi nhiều người" };
+                        }
+                        @foreach (var genre in availableGenres)
+                        {
+                            <option value="@genre" selected="@(currentGenres.Contains(genre) ? "selected" : null)">@genre</option>
+                        }
+                    </select>
+                    <input type="hidden" asp-for="Genre" id="hidden-genre-input" />
+                </div>
+
+                <div class="mb-3">
+                    <label class="form-label fw-bold small text-white-50">Giá Bán (VNĐ)</label>
+                    <input asp-for="Price" type="number" class="form-control bg-secondary text-white border-0" min="0" required />
+                </div>
+
+                <div class="mb-3">
+                    <label class="form-label fw-bold small text-white-50">Đường dẫn Ảnh bìa (URL)</label>
+                    <input asp-for="ImageUrl" class="form-control bg-secondary text-white border-0" />
+                </div>
+
+                <div class="mb-3">
+                    <label class="form-label fw-bold small text-white-50">Nội Dung / Mô Tả Trò Chơi</label>
+                    <textarea asp-for="Description" class="form-control bg-secondary text-white border-0" rows="3"></textarea>
+                </div>
+
+                <div class="mb-3">
+                    <label class="form-label fw-bold small text-danger">Cấu Hình Yêu Cầu Tối Thiểu</label>
+                    <textarea asp-for="MinSystemRequirements" class="form-control bg-secondary text-white border-0" rows="3"></textarea>
+                </div>
+
+                <div class="mb-3">
+                    <label class="form-label fw-bold small text-success">Cấu Hình Yêu Cầu Khuyến Nghị</label>
+                    <textarea asp-for="RecSystemRequirements" class="form-control bg-secondary text-white border-0" rows="3"></textarea>
+                </div>
+
+                <!-- 🔥 ĐÃ BỔ SUNG: Ô nhập đường dẫn khởi động Web Game cho giao diện Sửa -->
+                <div class="mb-4">
+                    <label class="form-label fw-bold small text-warning">📁 Đường dẫn khởi động Web Game (Chơi trên Web)</label>
+                    <input asp-for="WebGamePath" class="form-control bg-secondary text-white border-0" placeholder="Ví dụ: /webgames/flappy-bird/index.html" />
+                    <small class="text-white-50 small d-block mt-1">Để trống nếu game thuộc thể loại cài đặt trên PC. File chạy gốc phải nằm trong <code>wwwroot/webgames/</code></small>
+                    <span asp-validation-for="WebGamePath" class="text-danger small"></span>
+                </div>
+
+                <div class="card bg-dark bg-opacity-50 border border-info border-opacity-25 rounded-3 p-3 mb-4" style="background-color: #101822 !important;">
+                    <div class="form-check form-switch d-flex align-items-center justify-content-between p-0 m-0">
+                        <div>
+                            <label class="form-check-label text-white fw-bold d-block mb-1" for="featuredSwitch" style="cursor: pointer;">
+                                ⭐ HIỂN THỊ TRÊN BANNER NỔI BẬT
+                            </label>
+                            <small class="text-white-50 small">Bật nút này nếu bạn muốn ghim game lên thanh lướt slide.</small>
+                        </div>
+                        <input class="form-check-input ms-0" type="checkbox" asp-for="IsFeatured" id="featuredSwitch" style="width: 2.8em; height: 1.5em; cursor: pointer;">
+                    </div>
+                </div>
+
+                <div class="d-flex gap-2">
+                    <button type="submit" class="btn btn-info fw-bold w-100 py-2 text-dark">LƯU THAY ĐỔI</button>
+                    <a asp-action="Details" asp-route-id="@Model.Id" class="btn btn-outline-secondary w-50 py-2">Hủy</a>
+                </div>
+            </form>
+        </div>
+    </div>
+</div>
+
+@section Scripts {
+    @{
+        await Html.RenderPartialAsync("_ValidationScriptsPartial");
+    }
+    <script src="https://cdn.jsdelivr.net/npm/swiper@11/swiper-bundle.min.js"></script>
+    <link href="https://cdn.jsdelivr.net/npm/select2@4.1.0-rc.0/dist/css/select2.min.css" rel="stylesheet" />
+    <script src="https://cdn.jsdelivr.net/npm/select2@4.1.0-rc.0/dist/js/select2.min.js"></script>
+
+    <script>
+        $(document).ready(function() {
+            // Khởi tạo Swiper với nút bấm
+            new Swiper(".mySwiper", {
+                autoplay: { delay: 3000, disableOnInteraction: false }, // Chỉnh lên 3s để người dùng kịp nhìn banner
+                loop: true,
+                navigation: {
+                    nextEl: ".swiper-button-next",
+                    prevEl: ".swiper-button-prev",
+                },
+            });
+
+            // Khởi tạo Select2
+            var $select = $('#genre-select').select2({
+                placeholder: "-- Chọn thể loại game --",
+                allowClear: true,
+                multiple: true,
+                width: '100%'
+            });
+
+            // LOGIC CẦN THIẾT: Gộp mảng danh mục thành chuỗi trước khi submit form để tránh rỗng dữ liệu Genre
+            $('#editGameForm').submit(function() {
+                var selectedValues = $select.val();
+                if (selectedValues && selectedValues.length > 0) {
+                    var mergedGenres = selectedValues.join(', ');
+                    $('#hidden-genre-input').val(mergedGenres);
+                } else {
+                    $('#hidden-genre-input').val('');
+                }
+            });
+        });
+    </script>
+
+    <style>
+        .select2-container--default .select2-selection--multiple {
+            background-color: #6c757d !important;
+            border: none !important;
+            border-radius: 0.25rem;
+            min-height: calc(1.5em + 0.75rem + 2px);
+            padding: 2px;
+        }
+
+        .select2-container {
+            width: 100% !important;
+        }
+
+        .select2-container--default .select2-selection--multiple .select2-selection__choice {
+            background-color: #1b2838 !important;
+            border: 1px solid #4f5d73 !important;
+            color: #fff !important;
+            border-radius: 0.25rem;
+        }
+
+        .select2-container--default .select2-selection--multiple .select2-selection__choice__remove {
+            color: #ff4a4a !important;
+            margin-right: 5px;
+        }
+
+        .select2-dropdown {
+            background-color: #171a21 !important;
+            border: 1px solid #4b617c !important;
+            color: #fff !important;
+        }
+
+        .select2-container--default .select2-results__option--highlighted[aria-selected] {
+            background-color: #66c0f4 !important;
+            color: #171a21 !important;
+        }
+
+        .form-check-input:checked {
+            background-color: #66c0f4 !important;
+            border-color: #66c0f4 !important;
+        }
+    </style>
+}

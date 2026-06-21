@@ -1,0 +1,507 @@
+﻿@using Microsoft.EntityFrameworkCore
+@inject HeThongQuanLiThuVienGame.Models.LibraryContext _context
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>@ViewData["Title"] - Thư Viện Trò Chơi</title>
+    <link rel="stylesheet" href="~/lib/bootstrap/dist/css/bootstrap.min.css" />
+    <link rel="stylesheet" href="~/css/site.css" asp-append-version="true" />   
+    <link rel="stylesheet" href="~/HeThongQuanLiThuVienGame.styles.css" asp-append-version="true" />
+</head>
+<body>
+    <video autoplay muted loop playsinline preload="auto" id="wallpaper"
+           poster="/images/snow.jpg">
+        <source src="~/videos/cat.mp4" type="video/mp4">
+    </video>
+
+    <header>
+        <nav class="navbar navbar-expand-sm navbar-toggleable-sm navbar-dark border-bottom box-shadow mb-3 custom-animated-navbar">
+            <div class="container-fluid px-4">
+                <a class="navbar-brand fw-bold text-white" asp-area="" asp-controller="Games" asp-action="Index">🎮 THƯ VIỆN TRÒ CHƠI</a>
+                <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target=".navbar-collapse" aria-controls="navbarSupportedContent"
+                        aria-expanded="false" aria-label="Toggle navigation">
+                    <span class="navbar-toggler-icon"></span>
+                </button>
+                8
+                <div class="navbar-collapse collapse d-sm-inline-flex justify-content-between">
+                    <ul class="navbar-nav flex-grow-1 align-items-center">
+                        <li class="nav-item">
+                            <a class="nav-link text-white-50 fw-semibold custom-nav-link" asp-area="" asp-controller="Games" asp-action="Index">Trang chủ</a>
+                        </li>
+
+                        <li class="nav-item dropdown steam-dropdown-hover">
+                            <a class="nav-link text-white-50 fw-semibold custom-nav-link dropdown-toggle" href="#" id="genreDropdown" role="button">
+                                Danh mục
+                            </a>
+                            <ul class="dropdown-menu border-secondary dropdown-menu-steam shadow-lg py-2" aria-labelledby="genreDropdown" style="min-width: 240px;">
+                                @{
+                                    var dynamicGenres = _context.Genres.Select(g => g.Name).OrderBy(n => n).ToList();
+                                    bool isAdmin = User.IsInRole("Admin");
+                                }
+                                @foreach (var gName in dynamicGenres)
+                                {
+                                    <li class="position-relative genre-item-wrapper px-2">
+                                        <a class="dropdown-item text-light rounded pe-5" href="/Games?genre=@Uri.EscapeDataString(gName)">🏷️ @gName</a>
+                                        @if (isAdmin)
+                                        {
+                                            <button type="button" class="btn btn-sm btn-link text-warning position-absolute end-0 top-50 translate-middle-y me-3 p-0 edit-genre-trigger" data-genre="@gName" title="Chỉnh sửa hoặc xóa danh mục">
+                                                🔧
+                                            </button>
+                                        }
+                                    </li>
+                                }
+                                @if (isAdmin)
+                                {
+                                    <li><hr class="dropdown-divider border-secondary"></li>
+                                    <li class="px-2">
+                                        <button type="button" class="btn btn-sm btn-success w-100 text-start fw-bold" onclick="showAddGenreModal()">
+                                            ➕ Thêm danh mục mới
+                                        </button>
+                                    </li>
+                                }
+                            </ul>
+                        </li>
+
+                        <li class="nav-item">
+                            <button type="button" class="btn btn-link nav-link text-white-50 fw-semibold custom-nav-link text-decoration-none" data-bs-toggle="modal" data-bs-target="#advancedSearchModal">
+                                ⚙️ Tìm kiếm nâng cao
+                            </button>
+                        </li>
+
+                        @if (User.Identity != null && User.Identity.IsAuthenticated)
+                        {
+                            <li class="nav-item">
+                                <a class="nav-link text-white-50 fw-semibold custom-nav-link" asp-controller="Library" asp-action="MyLibrary">📚 Thư viện</a>
+                            </li>
+                        }
+                    </ul>
+
+                    <form asp-controller="Games" asp-action="Index" method="get" class="d-flex position-relative me-3 align-items-center" style="width: 280px;" id="navSearchForm">
+                        <div class="position-relative flex-grow-1">
+                            <input type="text" name="searchString" id="navSearchInput" autocomplete="off"
+                                   value="@Context.Request.Query["searchString"]"
+                                   class="form-control text-white border-secondary small w-100"
+                                   placeholder="🔍 Tìm kiếm..."
+                                   style="background-color: rgba(27, 40, 56, 0.8) !important; border-radius: 4px;" />
+
+                            <div id="suggestionBox" class="list-group position-absolute w-100 d-none shadow-lg" style="top: 42px; z-index: 2000; background: #1b2838; border: 1px solid #4b617c; border-radius: 4px;">
+                            </div>
+                        </div>
+                    </form>
+
+                    <ul class="navbar-nav align-items-center">
+                        @if (User.Identity != null && User.Identity.IsAuthenticated)
+                        {
+                            var currentUsername = User.Identity.Name;
+                            var dbUser = _context.Users.FirstOrDefault(u => u.Username == currentUsername);
+                            var realBalance = dbUser?.WalletBalance.ToString("N0") ?? "0";
+                            var userNickname = dbUser?.Nickname ?? dbUser?.Username ?? User.Identity.Name;
+
+                            <li class="nav-item d-flex align-items-center">
+                                <a asp-controller="Users" asp-action="Wallet" class="badge bg-dark text-warning border border-warning me-3 p-2 fw-bold shadow-sm text-decoration-none custom-wallet-btn" style="cursor: pointer; transition: all 0.2s;">
+                                    💰 Số dư: @realBalance VNĐ
+                                </a>
+                            </li>
+                            <li class="nav-item">
+                                <a class="nav-link text-white fw-semibold border border-white-50 rounded px-3 bg-dark bg-opacity-25 me-2 custom-nav-link" asp-area="" asp-controller="Users" asp-action="Profile">
+                                    👤 @userNickname (Hồ sơ)
+                                </a>
+                            </li>
+                            <li class="nav-item">
+                                <a class="btn btn-danger btn-sm fw-bold px-3 py-2 text-white shadow-sm" asp-controller="Users" asp-action="Logout">Đăng xuất</a>
+                            </li>
+                        }
+                        else
+                        {
+                            <li class="nav-item me-2">
+                                <button class="btn btn-outline-light fw-bold px-3" onclick="openAuthModal('/Users/Login')">Đăng nhập</button>
+                            </li>
+                            <li class="nav-item">
+                                <button class="btn btn-light fw-bold px-3 text-dark shadow" onclick="openAuthModal('/Users/Register')">Đăng ký</button>
+                            </li>
+                        }
+                    </ul>
+                </div>
+            </div>
+        </nav>
+    </header>
+
+    <div class="container-fluid px-4 position-relative">
+        <main role="main" class="pb-3 main-content-wrapper">
+            @RenderBody()
+        </main>
+    </div>
+
+    <div class="modal fade" id="authModal" tabindex="-1" aria-hidden="true">
+        <div class="modal-dialog modal-dialog-centered" style="width: 400px;">
+            <div class="modal-content border-0 shadow" id="authModalContent">
+            </div>
+        </div>
+    </div>
+
+    <div class="modal fade" id="advancedSearchModal" tabindex="-1" aria-hidden="true">
+        <div class="modal-dialog modal-dialog-centered">
+            <div class="modal-content border-0 shadow" style="background-color: #1b2838; color: #fff; border-radius: 6px; border: 1px solid #4b617c !important;">
+                <div class="modal-header border-bottom border-secondary">
+                    <h5 class="modal-title fw-bold text-info">🔍 BỘ LỌC TÌM KIẾM NÂNG CAO</h5>
+                    <button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal" aria-label="Close"></button>
+                </div>
+                <form asp-controller="Games" asp-action="Index" method="get">
+                    <div class="modal-body">
+                        <div class="mb-4">
+                            <label class="form-label fw-semibold text-white-50 small text-uppercase">Tên trò chơi (Có thể để trống)</label>
+                            <input type="text" name="searchString" class="form-control text-white border-secondary" style="background-color: #121a24;" placeholder="Nhập từ khóa hoặc ký tự đầu..." value="@Context.Request.Query["searchString"]" />
+                        </div>
+
+                        <div class="mb-2">
+                            <label class="form-label fw-semibold text-white-50 small text-uppercase">Chọn danh mục game (Có thể tích chọn nhiều)</label>
+                            <div class="row g-2" style="max-height: 250px; overflow-y: auto;">
+                                @{
+                                    var selectedGenresQuery = Context.Request.Query["advGenres"].ToList();
+                                }
+                                @foreach (var genreItem in dynamicGenres)
+                                {
+                                    <div class="col-6">
+                                        <div class="form-check p-2 rounded border border-secondary border-opacity-50 ps-4" style="background-color: rgba(23, 38, 54, 0.5);">
+                                            <input class="form-check-input" type="checkbox" name="advGenres" value="@genreItem" id="adv_@genreItem" @(selectedGenresQuery.Contains(genreItem) ? "checked" : "")>
+                                            <label class="form-check-label text-white small" for="adv_@genreItem" style="cursor: pointer;">@genreItem</label>
+                                        </div>
+                                    </div>
+                                }
+                            </div>
+                        </div>
+                    </div>
+                    <div class="modal-footer border-top border-secondary">
+                        <button type="button" class="btn btn-secondary btn-sm px-3" data-bs-dismiss="modal">Đóng</button>
+                        <button type="submit" class="btn btn-sm fw-bold px-4" style="background-color: #66c0f4; color: #171a21;">Tìm kiếm kết quả</button>
+                    </div>
+                </form>
+            </div>
+        </div>
+    </div>
+
+    @if (isAdmin)
+    {
+        <div class="modal fade" id="editGenreModal" data-bs-backdrop="static" tabindex="-1" style="z-index: 1060;">
+            <div class="modal-dialog modal-dialog-centered modal-sm">
+                <div class="modal-content border-secondary text-white" style="background-color: #1b2838;">
+                    <div class="modal-header border-bottom border-secondary py-2">
+                        <h6 class="modal-title fw-bold text-warning">🔧 CHỈNH SỬA DANH MỤC</h6>
+                        <button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal"></button>
+                    </div>
+                    <div class="modal-body py-3">
+                        <input type="hidden" id="oldGenreName" />
+                        <div class="mb-3">
+                            <label class="form-label text-white-50 small">Tên danh mục hiện tại:</label>
+                            <input type="text" id="newGenreName" class="form-control text-white border-secondary small bg-dark" />
+                        </div>
+                        <div id="editGenreError" class="alert alert-danger small py-1 px-2 d-none"></div>
+                    </div>
+                    <div class="modal-footer border-top border-secondary py-2 d-flex justify-content-between">
+                        <button type="button" class="btn btn-danger btn-sm px-2 fw-bold" id="btnDeleteGenre">🗑️ Xóa</button>
+                        <div>
+                            <button type="button" class="btn btn-secondary btn-sm px-2" data-bs-dismiss="modal">Hủy</button>
+                            <button type="button" class="btn btn-primary btn-sm px-3 fw-bold" id="btnSaveGenre">Lưu</button>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <div class="modal fade" id="addGenreModal" data-bs-backdrop="static" tabindex="-1" style="z-index: 1060;">
+            <div class="modal-dialog modal-dialog-centered modal-sm">
+                <div class="modal-content border-secondary text-white" style="background-color: #1b2838;">
+                    <div class="modal-header border-bottom border-secondary py-2">
+                        <h6 class="modal-title fw-bold text-success">➕ THÊM DANH MỤC MỚI</h6>
+                        <button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal"></button>
+                    </div>
+                    <div class="modal-body py-3">
+                        <div class="mb-3">
+                            <label class="form-label text-white-50 small">Tên danh mục muốn tạo:</label>
+                            <input type="text" id="addGenreName" placeholder="Ví dụ: Gacha, Indie..." class="form-control text-white border-secondary small bg-dark" />
+                        </div>
+                        <div id="addGenreError" class="alert alert-danger small py-1 px-2 d-none"></div>
+                    </div>
+                    <div class="modal-footer border-top border-secondary py-2">
+                        <button type="button" class="btn btn-secondary btn-sm px-2" data-bs-dismiss="modal">Hủy</button>
+                        <button type="button" class="btn btn-success btn-sm px-3 fw-bold" id="btnSubmitAddGenre">Tạo mới</button>
+                    </div>
+                </div>
+            </div>
+        </div>
+    }
+
+    <footer class="border-top footer text-white-50" style="background: rgba(0,0,0,0.4); backdrop-filter: blur(5px);">
+        <div class="container-fluid px-4">
+            &copy; 2026 - Thư Viện Trò Chơi - <a asp-area="" asp-controller="Home" asp-action="Privacy" class="text-white-50">Privacy</a>
+        </div>
+    </footer>
+
+    <script src="~/lib/jquery/dist/jquery.min.js"></script>
+    <script src="~/lib/bootstrap/dist/js/bootstrap.bundle.min.js"></script>
+    <script src="~/js/site.js" asp-append-version="true"></script>
+
+    <script>
+        var myModal = new bootstrap.Modal(document.getElementById('authModal'));
+
+        function openAuthModal(url) {
+        $.get(url, function (data) {
+        $('#authModalContent').html(data);
+        myModal.show();
+        });
+        }
+
+        $(document).on('submit', '#authForm', function (e) {
+        e.preventDefault();
+        var form = $(this);
+        $.post(form.attr('action'), form.serialize(), function (response) {
+        if (response.success) {
+        window.location.reload();
+        } else {
+        $('#authError').text(response.message).removeClass('d-none');
+        }
+        });
+        });
+
+        // XỬ LÝ SUGGESTION BOX Real-time
+        $(document).ready(function () {
+        $('#navSearchInput').on('input', function () {
+        var val = $(this).val().trim();
+        var box = $('#suggestionBox');
+
+        if (val.length < 1) {
+        box.addClass('d-none');
+        return;
+        }
+
+        $.get('/Games/GetSearchSuggestions', { term: val }, function (res) {
+        box.empty();
+        if (res && res.length > 0) {
+        box.removeClass('d-none');
+        $.each(res, function (i, item) {
+        box.append(`
+        <a href="/Games/Index?searchString=${encodeURIComponent(item.title)}" class="list-group-item list-group-item-action text-white border-0 py-2 small" style="background-color: #1b2838; cursor: pointer;">
+        🔍 <b>${item.title}</b> <span class="text-info float-end text-muted font-monospace" style="font-size:11px;">${item.genre}</span>
+        </a>
+        `);
+        });
+        } else {
+        box.addClass('d-none');
+        }
+        });
+        });
+
+        $(document).click(function (e) {
+        if (!$(e.target).closest('#navSearchInput, #suggestionBox').length) {
+        $('#suggestionBox').addClass('d-none');
+        }
+        });
+
+        @if (isAdmin)
+        {
+            <text>
+                // Mở modal Sửa/Xóa danh mục công việc Admin
+                $('.edit-genre-trigger').on('click', function (e) {
+                e.preventDefault();
+                e.stopPropagation(); // Ngăn chặn sự kiện click làm nhảy link
+                var name = $(this).data('genre');
+                $('#oldGenreName').val(name);
+                $('#newGenreName').val(name);
+                $('#editGenreError').addClass('d-none');
+                var editModal = new bootstrap.Modal(document.getElementById('editGenreModal'));
+                editModal.show();
+                });
+
+                // Xử lý bấm Lưu tên mới
+                hdSaveBtn = $('#btnSaveGenre').on('click', function () {
+                var oldN = $('#oldGenreName').val();
+                var newN = $('#newGenreName').val().trim();
+                if (!newN) {
+                $('#editGenreError').text("Tên không được trống!").removeClass('d-none');
+                return;
+                }
+                $.post('/Games/UpdateGenre', { oldName: oldN, newName: newN }, function (res) {
+                if (res.success) {
+                window.location.reload();
+                } else {
+                $('#editGenreError').text(res.message).removeClass('d-none');
+                }
+                });
+                });
+
+                // Xử lý xóa danh mục
+                $('#btnDeleteGenre').on('click', function () {
+                var oldN = $('#oldGenreName').val();
+                if (confirm(`Bạn có chắc chắn muốn xóa vĩnh viễn danh mục "${oldN}" không?`)) {
+                $.post('/Games/DeleteGenre', { name: oldN }, function (res) {
+                if (res.success) {
+                window.location.reload();
+                } else {
+                $('#editGenreError').text(res.message).removeClass('d-none');
+                }
+                });
+                }
+                });
+
+                // Mở modal Thêm mới danh mục
+                window.showAddGenreModal = function () {
+                $('#addGenreName').val('');
+                $('#addGenreError').addClass('d-none');
+                var addModal = new bootstrap.Modal(document.getElementById('addGenreModal'));
+                addModal.show();
+                };
+
+                // Gửi yêu cầu Thêm mới
+                $('#btnSubmitAddGenre').on('click', function () {
+                var name = $('#addGenreName').val().trim();
+                if (!name) {
+                $('#addGenreError').text("Vui lòng điền tên danh mục!").removeClass('d-none');
+                return;
+                }
+                $.post('/Games/AddGenre', { name: name }, function (res) {
+                if (res.success) {
+                window.location.reload();
+                } else {
+                $('#addGenreError').text(res.message).removeClass('d-none');
+                }
+                });
+                });
+            </text>
+        }
+        });
+    </script>
+
+    @await RenderSectionAsync("Scripts", required: false)
+</body>
+</html>
+
+<style>
+    /* 🔥 ĐỔI MÀU CHỮ PLACEHOLDER (CHỮ ẨN) THÀNH MÀU TRẮNG SÁNG */
+    #navSearchInput::placeholder {
+    color: #ffffff !important;
+    opacity: 0.8 !important; /* Độ mờ 0.8 để nhìn vừa vặn, không bị chói quá, hoặc đổi thành 1 nếu muốn trắng tinh */
+    }
+
+    /* Hỗ trợ hiển thị mượt mà trên các trình duyệt cũ hơn */
+    #navSearchInput::-webkit-input-placeholder {
+    color: #ffffff !important;
+    opacity: 0.8 !important;
+    }
+
+    #navSearchInput::-moz-placeholder {
+    color: #ffffff !important;
+    opacity: 0.8 !important;
+    }
+
+    #navSearchInput:-ms-input-placeholder {
+    color: #ffffff !important;
+    opacity: 0.8 !important;
+    }
+
+    #wallpaper {
+    position: fixed;
+    top: 0;
+    left: 0;
+    width: 100vw;
+    height: 100vh;
+    z-index: -100;
+    object-fit: cover;
+    filter: brightness(45%) contrast(110%);
+    }
+
+    .custom-animated-navbar {
+    background: linear-gradient(-45deg, rgba(31, 64, 104, 0.65), rgba(22, 36, 71, 0.65), rgba(27, 40, 56, 0.65));
+    background-size: 400% 400%;
+    animation: gradientAnimation 12s ease infinite;
+    backdrop-filter: blur(8px);
+    -webkit-backdrop-filter: blur(8px);
+    border-bottom: 1px solid rgba(255, 255, 255, 0.1) !important;
+    box-shadow: 0 4px 15px rgba(0, 0, 0, 0.4) !important;
+    position: relative;
+    z-index: 1050 !important;
+    }
+
+    .main-content-wrapper {
+    background: rgba(20, 20, 20, 0.2);
+    backdrop-filter: blur(2px);
+    border-radius: 12px;
+    padding: 15px;
+    }
+
+    .custom-nav-link {
+    transition: all 0.3s ease;
+    }
+
+    .custom-nav-link:hover {
+    color: #ffffff !important;
+    transform: translateY(-1px);
+    }
+
+    .custom-wallet-btn:hover {
+    background-color: #ffd700 !important;
+    color: #000000 !important;
+    transform: scale(1.05);
+    }
+
+    /* HOVER MENU ĐỘC QUYỀN */
+    .steam-dropdown-hover:hover .dropdown-menu-steam {
+    display: block;
+    margin-top: 0;
+    }
+
+    .dropdown-menu-steam {
+    display: none;
+    background-color: #171a21 !important;
+    border: 1px solid rgba(102, 192, 244, 0.25) !important;
+    position: absolute !important;
+    z-index: 9999 !important;
+    }
+
+    .dropdown-menu-steam .dropdown-item {
+    transition: padding 0.2s ease;
+    }
+
+    .dropdown-menu-steam .dropdown-item:hover {
+    background-color: #66c0f4 !important;
+    color: #171a21 !important;
+    }
+
+    /* Ẩn hiện nút cờ lê mượt mà khi hover */
+    .genre-item-wrapper .edit-genre-trigger {
+    opacity: 0;
+    visibility: hidden;
+    transition: all 0.2s ease-in-out;
+    text-decoration: none;
+    }
+
+    .genre-item-wrapper:hover .edit-genre-trigger {
+    opacity: 1;
+    visibility: visible;
+    }
+
+    #suggestionBox a:hover {
+    background-color: #233c51 !important;
+    color: #66c0f4 !important;
+    }
+
+    .form-check-input:checked {
+    background-color: #66c0f4 !important;
+    border-color: #66c0f4 !important;
+    }
+
+    @@keyframes gradientAnimation {
+    0% {
+    background-position: 0% 50%;
+    }
+
+    50% {
+    background-position: 100% 50%;
+    }
+
+    100% {
+    background-position: 0% 50%;
+    }
+    }
+</style>

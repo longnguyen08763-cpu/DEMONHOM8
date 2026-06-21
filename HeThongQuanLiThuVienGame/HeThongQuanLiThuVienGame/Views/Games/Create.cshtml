@@ -1,0 +1,195 @@
+﻿@model HeThongQuanLiThuVienGame.Models.Game
+
+@{
+    ViewData["Title"] = "Thêm Game Mới";
+}
+
+<div class="container" style="max-width: 600px; margin-top: 30px;">
+    <div class="card shadow border-0 text-light" style="background-color: #1b2838; border-radius: 8px; border: 1px solid rgba(102, 192, 244, 0.1) !important;">
+        <div class="card-body p-5">
+            <h2 class="text-center fw-bold text-info mb-4">THÊM GAME MỚI VÀO HỆ THỐNG</h2>
+            <p class="text-muted text-center small">Chức năng chỉ dành riêng cho tài khoản Quản trị viên</p>
+            <hr class="border-secondary" />
+
+            <form asp-action="Create" method="post" id="createGameForm">
+                <div asp-validation-summary="ModelOnly" class="text-danger mb-3"></div>
+
+                <div class="mb-3">
+                    <label class="form-label fw-bold small text-white-50">Tên Trò Chơi</label>
+                    <input asp-for="Title" class="form-control text-white border-secondary" style="background-color: #121a24;" placeholder="Ví dụ: Elden Ring, Black Myth: Wukong..." required />
+                    <span asp-validation-for="Title" class="text-danger small"></span>
+                </div>
+
+                <div class="mb-3">
+                    <label class="form-label fw-bold small text-white-50">Danh Mục / Thể Loại Game (Chọn nhiều tag)</label>
+                    <div class="d-flex align-items-center gap-2">
+                        <select id="genre-select" name="selectedGenres" class="form-select" multiple required>
+                            @if (ViewBag.AllGenres != null)
+                            {
+                                foreach (var genreName in (List<string>)ViewBag.AllGenres)
+                                {
+                                    <option value="@genreName">@genreName</option>
+                                }
+                            }
+                        </select>
+                        <button type="button" id="btn-add-tag" class="btn btn-outline-info fw-bold px-3 py-2 fs-5" title="Thêm thể loại" style="line-height: 1;">+</button>
+                    </div>
+                    <input type="hidden" asp-for="Genre" id="hidden-genre-input" value="" />
+                    <span asp-validation-for="Genre" class="text-danger small"></span>
+                </div>
+
+                <div class="mb-3">
+                    <label class="form-label fw-bold small text-white-50">Giá Bán (VNĐ)</label>
+                    <input asp-for="Price" type="number" class="form-control text-white border-secondary" style="background-color: #121a24;" min="0" placeholder="Nhập số tiền... (0 nếu miễn phí)" required />
+                    <span asp-validation-for="Price" class="text-danger small"></span>
+                </div>
+
+                <div class="mb-3">
+                    <label class="form-label fw-bold small text-white-50">Đường dẫn Ảnh bìa (Image URL)</label>
+                    <input asp-for="ImageUrl" class="form-control text-white border-secondary" style="background-color: #121a24;" placeholder="Nhập link ảnh hoặc để trống..." />
+                    <span asp-validation-for="ImageUrl" class="text-danger small"></span>
+                </div>
+
+                <div class="mb-3">
+                    <label class="form-label fw-bold small text-white-50">Nội Dung / Mô Tả Trò Chơi</label>
+                    <textarea asp-for="Description" class="form-control text-white border-secondary" style="background-color: #121a24;" rows="3" placeholder="Nhập tóm tắt cốt truyện, lối chơi..."></textarea>
+                    <span asp-validation-for="Description" class="text-danger small"></span>
+                </div>
+
+                <div class="mb-3">
+                    <label class="form-label fw-bold small text-danger">Cấu Hình Yêu Cầu Tối Thiểu</label>
+                    <textarea asp-for="MinSystemRequirements" class="form-control text-white border-secondary" style="background-color: #121a24;" rows="3" placeholder="OS: Windows 10&#10;Processor: Intel i5&#10;Memory: 8 GB RAM&#10;Graphics: GTX 1050"></textarea>
+                    <span asp-validation-for="MinSystemRequirements" class="text-danger small"></span>
+                </div>
+
+                <div class="mb-3">
+                    <label class="form-label fw-bold small text-success">Cấu Hình Yêu Cầu Khuyến Nghị</label>
+                    <textarea asp-for="RecSystemRequirements" class="form-control text-white border-secondary" style="background-color: #121a24;" rows="3" placeholder="OS: Windows 11&#10;Processor: Intel i7&#10;Memory: 16 GB RAM&#10;Graphics: RTX 4050 / 144Hz screen support"></textarea>
+                    <span asp-validation-for="RecSystemRequirements" class="text-danger small"></span>
+                </div>
+
+                <div class="mb-4">
+                    <label class="form-label fw-bold small text-warning">📁 Đường dẫn khởi động Web Game (Chơi trên Web)</label>
+                    <input asp-for="WebGamePath" class="form-control text-white border-secondary" style="background-color: #121a24; border: 1px dashed #ffc107 !important;" placeholder="Ví dụ: /webgames/flappy-bird/index.html (Để trống nếu là game PC tải về)" />
+                    <small class="text-muted d-block mt-1">Ném source code game vào thư mục <code>wwwroot/webgames/</code> rồi điền link file index.html vào đây.</small>
+                    <span asp-validation-for="WebGamePath" class="text-danger small"></span>
+                </div>
+
+                <div class="card bg-dark bg-opacity-50 border border-info border-opacity-25 rounded-3 p-3 mb-4" style="background-color: #101822 !important;">
+                    <div class="form-check form-switch d-flex align-items-center justify-content-between p-0 m-0">
+                        <div>
+                            <label class="form-check-label text-white fw-bold d-block mb-1" for="featuredSwitch" style="cursor: pointer;">
+                                ⭐ ĐƯA THẲNG LÊN BANNER NỔI BẬT
+                            </label>
+                            <small class="text-white-50 small">Bật nút này nếu muốn ghim trò chơi lên slide trang chủ ngay khi vừa tạo xong.</small>
+                        </div>
+                        <input class="form-check-input ms-0" type="checkbox" asp-for="IsFeatured" id="featuredSwitch" style="width: 2.8em; height: 1.5em; cursor: pointer;">
+                    </div>
+                    <span asp-validation-for="IsFeatured" class="text-danger small mt-1 d-block"></span>
+                </div>
+
+                <div class="d-flex gap-2">
+                    <button type="submit" class="btn btn-info fw-bold w-100 py-2 text-dark">THÊM GAME VÀO HỆ THỐNG</button>
+                    <a asp-action="Index" class="btn btn-outline-secondary w-50 py-2">Quay lại</a>
+                </div>
+            </form>
+        </div>
+    </div>
+</div>
+
+@section Scripts {
+    @{
+        await Html.RenderPartialAsync("_ValidationScriptsPartial");
+    }
+    <link href="https://cdn.jsdelivr.net/npm/select2@4.1.0-rc.0/dist/css/select2.min.css" rel="stylesheet" />
+    <script src="https://cdn.jsdelivr.net/npm/select2@4.1.0-rc.0/dist/js/select2.min.js"></script>
+    <script>
+        $(document).ready(function() {
+            var $select = $('#genre-select').select2({
+                placeholder: "-- Chọn thể loại game --",
+                allowClear: true,
+                multiple: true,
+                width: '100%'
+            });
+
+            $('#btn-add-tag').click(function() {
+                $select.select2('open');
+            });
+
+            $('#createGameForm').submit(function() {
+                var selectedValues = $select.val();
+                if (selectedValues && selectedValues.length > 0) {
+                    var mergedGenres = selectedValues.join(', ');
+                    $('#hidden-genre-input').val(mergedGenres);
+                } else {
+                    $('#hidden-genre-input').val('');
+                }
+            });
+        });
+    </script>
+
+    <style>
+        .select2-container--default .select2-selection--multiple {
+            background-color: #121a24 !important;
+            border: 1px solid rgba(255, 255, 255, 0.2) !important;
+            border-radius: 0.375rem;
+            min-height: calc(1.5em + 0.75rem + 2px);
+            padding: 2px;
+        }
+
+        .select2-container {
+            flex-grow: 1;
+        }
+
+        .select2-container--default .select2-selection--multiple .select2-selection__choice {
+            background-color: #1b2838 !important;
+            border: 1px solid #4f5d73 !important;
+            color: #66c0f4 !important;
+            border-radius: 0.25rem;
+            padding: 1px 8px;
+            font-size: 0.875rem;
+            font-weight: 600;
+        }
+
+        .select2-container--default .select2-selection--multiple .select2-selection__choice__remove {
+            color: #ff4a4a !important;
+            margin-right: 5px;
+        }
+
+            .select2-container--default .select2-selection--multiple .select2-selection__choice__remove:hover {
+                background-color: transparent !important;
+                color: #ff0000 !important;
+            }
+
+        .select2-dropdown {
+            background-color: #171a21 !important;
+            border: 1px solid #4b617c !important;
+            color: #fff !important;
+        }
+
+        .select2-container--default .select2-results__option--highlighted[aria-selected] {
+            background-color: #66c0f4 !important;
+            color: #171a21 !important;
+        }
+
+        .select2-container--default .select2-results__option[aria-selected=true] {
+            background-color: rgba(102, 192, 244, 0.2) !important;
+            color: #fff;
+        }
+
+        .select2-search--inline .select2-search__field {
+            color: #fff !important;
+        }
+
+        .form-check-input:checked {
+            background-color: #66c0f4 !important;
+            border-color: #66c0f4 !important;
+            box-shadow: 0 0 8px rgba(102, 192, 244, 0.6) !important;
+        }
+
+        .form-check-input:focus {
+            border-color: rgba(102, 192, 244, 0.5);
+            box-shadow: 0 0 0 0.25rem rgba(102, 192, 244, 0.25);
+        }
+    </style>
+}

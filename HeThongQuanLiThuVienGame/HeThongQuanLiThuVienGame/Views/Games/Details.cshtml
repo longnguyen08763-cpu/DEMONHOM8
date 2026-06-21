@@ -1,0 +1,158 @@
+﻿@model HeThongQuanLiThuVienGame.Models.Game
+@Html.AntiForgeryToken()
+
+@{
+    ViewData["Title"] = (Model?.Title ?? "Trò chơi") + " - Cửa hàng Steam";
+}
+
+<div class="container-fluid bg-dark text-light py-5 min-vh-100" style="margin-top: -24px;">
+    <div class="container" style="max-width: 1000px;">
+
+        @if (Model == null)
+        {
+            <div class="alert alert-danger">Không tìm thấy thông tin trò chơi này trong hệ thống!</div>
+            <a asp-action="Index" class="btn btn-secondary">Quay lại kho game</a>
+        }
+        else
+        {
+            <div class="mb-3 small text-muted">
+                <a asp-action="Index" class="text-secondary text-decoration-none">Tất cả trò chơi</a> >
+                <span class="text-light">@Model.Genre</span> >
+                <span>@Model.Title</span>
+            </div>
+
+            <h1 class="fw-bold text-white mb-4">@Model.Title</h1>
+
+            @if (User.Identity.IsAuthenticated && User.IsInRole("Admin"))
+            {
+                <div class="mb-4 p-3 rounded-3 d-flex align-items-center gap-2 shadow-sm" style="background-color: #2a475e; border-left: 5px solid #54a4d4;">
+                    <span class="fw-bold text-white small me-2">⚡ CÔNG CỤ ADMIN:</span>
+                    <a asp-action="Edit" asp-route-id="@Model.Id" class="btn btn-warning btn-sm fw-bold px-3">✏️ Chỉnh sửa thông tin game</a>
+
+                    <form asp-action="Delete" asp-route-id="@Model.Id" method="post" id="deleteForm" class="d-inline">
+                        @Html.AntiForgeryToken()
+                        <button type="button" class="btn btn-danger btn-sm fw-bold px-3" onclick="confirmDelete()">🗑️ Xóa game này</button>
+                    </form>
+                </div>
+            }
+
+            <div class="row g-4">
+                <div class="col-md-7">
+                    <div class="card bg-secondary border-0 shadow overflow-hidden">
+                        <img src="@(string.IsNullOrEmpty(Model.ImageUrl) ? "https://images.unsplash.com/photo-1542751371-adc38448a05e?q=80&w=1000" : Model.ImageUrl)"
+                             class="img-fluid w-100" style="height: 400px; object-fit: cover;" alt="@Model.Title" />
+                    </div>
+                </div>
+
+                <div class="col-md-5 d-flex flex-column justify-content-between">
+                    <div class="p-4 rounded-3" style="background-color: #1b2838;">
+                        <img src="@(string.IsNullOrEmpty(Model.ImageUrl) ? "https://images.unsplash.com/photo-1542751371-adc38448a05e?q=80&w=1000" : Model.ImageUrl)"
+                             class="img-fluid mb-3 rounded" style="max-height: 150px; width: 100%; object-fit: cover;" />
+                        <p class="text-muted small mb-3">@(Model.Description?.Length > 180 ? Model.Description.Substring(0, 180) + "..." : Model.Description)</p>
+                    </div>
+
+                    <div class="p-4 mt-3 rounded-3 d-flex align-items-center justify-content-between shadow-sm" style="background-color: #2a475e;">
+                        <div>
+                            <h5 class="m-0 text-white-50 small fw-bold">Mua @Model.Title</h5>
+                            <div class="fs-4 fw-bold text-warning mt-1">@(Model.Price == 0 ? "FREE" : Model.Price.ToString("N0") + " VNĐ")</div>
+                        </div>
+                        <div>
+                            @if (User.Identity.IsAuthenticated)
+                            {
+                                <button type="button" class="btn btn-success btn-lg fw-bold px-4 py-2"
+                                        onclick="confirmPurchase(@Model.Id)"
+                                        style="background-color: #75b022; border: none;">
+                                    🛒 MUA NGAY
+                                </button>
+                            }
+                            else
+                            {
+                                <button class="btn btn-outline-light fw-bold" onclick="openAuthModal('/Users/Login')">Đăng nhập để mua</button>
+                            }
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <div class="mt-4 p-4 rounded-3" style="background-color: #1b2838;">
+                <h4 class="fw-bold text-info border-bottom border-secondary pb-2 mb-3">CẤU HÌNH YÊU CẦU</h4>
+                <div class="row small">
+                    <div class="col-md-6">
+                        <strong>TỐI THIỂU:</strong>
+                        <div style="white-space: pre-line;">@Model.MinSystemRequirements</div>
+                    </div>
+                    <div class="col-md-6">
+                        <strong>KHUYẾN NGHỊ:</strong>
+                        <div style="white-space: pre-line;">@Model.RecSystemRequirements</div>
+                    </div>
+                </div>
+                <div class="mt-4 text-end">
+                    <a asp-action="Index" class="btn btn-secondary btn-sm fw-bold px-3">← Quay lại cửa hàng</a>
+                </div>
+            </div>
+        }
+    </div>
+</div>
+
+<script src="https://cdn.jsdelivr.net/npm/sweetalert2@11"></script>
+<link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/animate.css/4.1.1/animate.min.css" />
+
+<script>
+    // 1. Hàm xác nhận Mua hàng
+    function confirmPurchase(gameId) {
+    $.ajax({
+    url: '@Url.Action("BuyGame", "Library")',
+    type: 'POST',
+    data: {
+    gameId: gameId,
+    __RequestVerificationToken: $('input[name="__RequestVerificationToken"]').val()
+    },
+    success: function (res) {
+    if (res.success) {
+    Swal.fire({
+    title: '<h3 style="color: #75b022;">Mua hàng thành công!</h3>',
+    html: '<p>Game đã được thêm vào thư viện của bạn.</p>',
+    icon: 'success',
+    confirmButtonColor: '#75b022'
+    }).then(() => { location.reload(); });
+    } else {
+    var isInsufficient = res.message.includes('không đủ');
+    Swal.fire({
+    title: isInsufficient ? 'Số dư không đủ' : 'Thông báo',
+    text: res.message,
+    icon: 'error',
+    showCancelButton: isInsufficient,
+    confirmButtonText: isInsufficient ? 'Nạp tiền ngay' : 'Đóng',
+    cancelButtonText: 'Để sau',
+    confirmButtonColor: '#75b022'
+    }).then((result) => {
+    if (result.isConfirmed && isInsufficient) {
+                            window.location.href = '/Users/Wallet';
+    }
+    });
+    }
+    },
+    error: function () {
+    Swal.fire('Lỗi', 'Có lỗi xảy ra, vui lòng thử lại sau.', 'error');
+    }
+    });
+    }
+
+    // 2. Hàm xác nhận Xóa game (Đã sửa tên thành confirmDelete)
+    function confirmDelete() {
+    Swal.fire({
+    title: 'Bạn có chắc chắn muốn xóa?',
+    text: "Hành động này sẽ xóa vĩnh viễn tựa game này khỏi hệ thống!",
+    icon: 'warning',
+    showCancelButton: true,
+    confirmButtonColor: '#d33',
+    cancelButtonColor: '#6c757d',
+    confirmButtonText: 'Đồng ý, xóa ngay!',
+    cancelButtonText: 'Hủy bỏ'
+    }).then((result) => {
+    if (result.isConfirmed) {
+    document.getElementById('deleteForm').submit();
+    }
+    });
+    }
+</script>

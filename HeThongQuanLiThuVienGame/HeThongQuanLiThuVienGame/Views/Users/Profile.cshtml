@@ -1,0 +1,164 @@
+﻿@model HeThongQuanLiThuVienGame.Models.User
+
+@{
+    ViewData["Title"] = "Hồ sơ cá nhân";
+}
+
+<div class="container mt-5">
+    <div class="row justify-content-center">
+        <div class="col-md-6">
+            <div class="card shadow-lg p-3" style="background: rgba(27, 40, 56, 0.85) !important; backdrop-filter: blur(10px); border: 1px solid rgba(102, 192, 244, 0.3) !important;">
+                <div class="card-header border-bottom border-secondary text-center pb-3">
+                    <h3 class="card-title text-info fw-bold mb-0">
+                        👤 HỒ SƠ CÁ NHÂN
+                    </h3>
+                </div>
+
+                <form id="profileForm" asp-controller="Users" asp-action="UpdateProfile" method="post">
+                    <div class="card-body py-4">
+
+                        <div id="profileAlert" class="alert d-none py-2 text-center text-sm" role="alert"></div>
+
+                        <div class="mb-3 d-flex justify-content-between align-items-center border-bottom border-dark pb-3">
+                            <span class="text-white-50 fw-semibold" style="min-width: 150px;">Biệt danh (Nickname):</span>
+
+                            <span id="viewNickname" class="text-white fw-bold fs-5 edit-toggle">@(Model.Nickname ?? Model.Username)</span>
+
+                            <input type="text" name="nickname" id="inputNickname" class="form-control form-control-sm bg-dark text-white border-secondary w-50 d-none edit-toggle" value="@Model.Nickname" required />
+                        </div>
+
+                        <div class="mb-3 d-flex justify-content-between align-items-center border-bottom border-dark pb-3">
+                            <span class="text-white-50 fw-semibold">Tên đăng nhập:</span>
+                            <span class="text-white-50 fw-semibold">@Model.Username <small class="text-muted">(Cố định)</small></span>
+                        </div>
+
+                        <div class="mb-3 d-flex justify-content-between align-items-center border-bottom border-dark pb-3">
+                            <span class="text-white-50 fw-semibold" style="min-width: 150px;">Ngày tháng năm sinh:</span>
+
+                            <span id="viewDOB" class="text-white fw-semibold edit-toggle">@Convert.ToDateTime(Model.DateOfBirth).ToString("dd/MM/yyyy")</span>
+
+                            <input type="date" name="dateOfBirth" id="inputDOB" class="form-control form-control-sm bg-dark text-white border-secondary w-50 d-none edit-toggle" value="@Convert.ToDateTime(Model.DateOfBirth).ToString("yyyy-MM-dd")" required />
+                        </div>
+
+                        <div class="mb-3 d-flex justify-content-between align-items-center border-bottom border-dark pb-3">
+                            <span class="text-white-50 fw-semibold" style="min-width: 150px;">Mật khẩu:</span>
+
+                            <div class="d-flex align-items-center w-50 justify-content-end">
+                                <input type="password" name="password" class="form-control form-control-sm text-center bg-dark text-white border-0 text-end"
+                                       value="@Model.Password" readonly id="passwordField" style="letter-spacing: 3px;" required>
+                                <button type="button" class="btn btn-sm btn-outline-info py-0 px-2 ms-2" onclick="togglePasswordVisibility()">Hiện</button>
+                            </div>
+                        </div>
+
+                        <div class="mb-3 d-flex justify-content-between align-items-center pb-2">
+                            <span class="text-white-50 fw-semibold">Số dư tài khoản:</span>
+                            <span class="badge bg-dark text-warning border border-warning px-3 py-2 fw-bold fs-6 shadow-sm">
+                                💰 @Model.WalletBalance.ToString("N0") VNĐ
+                            </span>
+                        </div>
+                    </div>
+
+                    <div class="card-footer border-top border-secondary d-flex justify-content-between pt-3">
+                        <a href="/" class="btn btn-outline-secondary btn-sm fw-semibold px-3">Quay lại trang chủ</a>
+
+                        <div>
+                            <button type="button" id="btnEdit" class="btn btn-info btn-sm fw-semibold px-4 edit-control">Chỉnh sửa</button>
+                            <button type="button" id="btnCancel" class="btn btn-outline-danger btn-sm fw-semibold px-3 d-none edit-control">Hủy</button>
+                            <button type="submit" id="btnSave" class="btn btn-success btn-sm fw-semibold px-4 d-none edit-control">Lưu lại</button>
+                        </div>
+                    </div>
+                </form>
+
+            </div>
+        </div>
+    </div>
+</div>
+
+<script>
+    function togglePasswordVisibility() {
+        var x = document.getElementById("passwordField");
+        if (x.type === "password") {
+            x.type = "text";
+            event.target.innerText = "Ẩn";
+        } else {
+            x.type = "password";
+            event.target.innerText = "Hiện";
+        }
+    }
+
+    // Lưu lại giá trị gốc ban đầu để khôi phục khi bấm Hủy
+    const originalNickname = "@Model.Nickname";
+    const originalPassword = "@Model.Password";
+    const originalDOB = "@Convert.ToDateTime(Model.DateOfBirth).ToString("yyyy-MM-dd")";
+
+    // Khi click vào nút "Chỉnh sửa"
+    document.getElementById("btnEdit").addEventListener("click", function () {
+        // Lật trạng thái ẩn hiện của toàn bộ class edit-toggle (Nickname và Ngày sinh)
+        document.querySelectorAll(".edit-toggle").forEach(el => el.classList.toggle("d-none"));
+
+        // Mở khóa ô mật khẩu
+        var pwd = document.getElementById("passwordField");
+        pwd.readOnly = false;
+        pwd.classList.remove("border-0");
+        pwd.classList.add("border-secondary");
+
+        // Thay đổi các nút bấm
+        document.getElementById("btnEdit").classList.add("d-none");
+        document.getElementById("btnCancel").classList.remove("d-none");
+        document.getElementById("btnSave").classList.remove("d-none");
+    });
+
+    // Khi click vào nút "Hủy"
+    document.getElementById("btnCancel").addEventListener("click", function () {
+        document.querySelectorAll(".edit-toggle").forEach(el => el.classList.toggle("d-none"));
+
+        var pwd = document.getElementById("passwordField");
+        pwd.readOnly = true;
+        pwd.type = "password";
+        pwd.value = originalPassword;
+        pwd.classList.add("border-0");
+        pwd.classList.remove("border-secondary");
+
+        // Khôi phục lại các giá trị ô input cũ
+        document.getElementById("inputNickname").value = originalNickname;
+        document.getElementById("inputDOB").value = originalDOB;
+
+        document.getElementById("btnEdit").classList.remove("d-none");
+        document.getElementById("btnCancel").classList.add("d-none");
+        document.getElementById("btnSave").classList.add("d-none");
+
+        document.getElementById("profileAlert").classList.add("d-none");
+    });
+
+    // Xử lý gửi Form bằng AJAX
+    document.getElementById("profileForm").addEventListener("submit", function (e) {
+        e.preventDefault();
+
+        var form = this;
+        var alertBox = document.getElementById("profileAlert");
+
+        fetch(form.action, {
+            method: 'POST',
+            body: new FormData(form)
+        })
+            .then(response => response.json())
+            .then(data => {
+                if (data.success) {
+                    alertBox.className = "alert alert-success py-2 text-center text-sm";
+                    alertBox.innerText = data.message;
+                    alertBox.classList.remove("d-none");
+
+                    setTimeout(function () {
+                        window.location.reload();
+                    }, 1500);
+                } else {
+                    alertBox.className = "alert alert-danger py-2 text-center text-sm";
+                    alertBox.innerText = data.message;
+                    alertBox.classList.remove("d-none");
+                }
+            })
+            .catch(error => {
+                console.error('Error:', error);
+            });
+    });
+</script>

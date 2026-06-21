@@ -1,0 +1,32 @@
+﻿@model HeThongQuanLiThuVienGame.Models.Game
+
+@{
+    ViewData["Title"] = "Đang chơi: " + Model.Title;
+}
+
+<div class="container-fluid bg-black text-light py-4 min-vh-100" style="margin-top: -24px; background-color: #141f2c !important;">
+    <div class="container" style="max-width: 1200px;">
+
+        <div class="d-flex align-items-center justify-content-between mb-3 pb-2 border-bottom border-secondary">
+            <div>
+                <h3 class="fw-bold text-info m-0">🎮 ĐANG CHẠY: @Model.Title.ToUpper()</h3>
+                <small class="text-muted">Chế độ chơi trực tuyến trên nền tảng Web</small>
+            </div>
+            <a asp-controller="Library" asp-action="MyLibrary" class="btn btn-outline-warning btn-sm fw-bold">
+                ↩️ Rời khỏi Game (Trở lại thư viện)
+            </a>
+        </div>
+
+        <div class="position-relative shadow-lg rounded-3 overflow-hidden border border-secondary" style="background-color: #000; height: 700px;">
+            <iframe src="@Model.WebGamePath"
+                    style="width: 100%; height: 100%; border: none;"
+                    allowfullscreen
+                    scrolling="no">
+            </iframe>
+        </div>
+
+        <div class="mt-3 text-center text-muted small">
+            <p>💡 Mẹo: Nhấn các phím điều hướng theo quy định của trò chơi. Nếu không tương tác được, hãy click chuột vào giữa màn hình game một lần.</p>
+        </div>
+    </div>
+</div>

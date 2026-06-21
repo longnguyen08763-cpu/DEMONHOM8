@@ -1,0 +1,179 @@
+@model IEnumerable<HeThongQuanLiThuVienGame.Models.Game>
+
+@{
+    ViewData["Title"] = "Kho Game Công Khai";
+    var featuredGames = ViewBag.FeaturedGames as List<HeThongQuanLiThuVienGame.Models.Game>;
+}
+
+<div class="container mt-4 mb-5">
+    @if (featuredGames != null && featuredGames.Any())
+    {
+        <div id="steamEventCarousel" class="carousel slide carousel-fade shadow-lg" data-bs-ride="carousel" data-bs-interval="4000">
+            <div class="carousel-indicators">
+                @for (int i = 0; i < featuredGames.Count; i++)
+                {
+                    <button type="button" data-bs-target="#steamEventCarousel" data-bs-slide-to="@i" class="@(i == 0 ? "active" : "")" aria-current="@(i == 0 ? "true" : "false")" aria-label="Slide @(i + 1)"></button>
+                }
+            </div>
+
+            <div class="carousel-inner rounded-3" style="border: 1px solid rgba(102, 192, 244, 0.25);">
+                @for (int i = 0; i < featuredGames.Count; i++)
+                {
+                    var game = featuredGames[i];
+                    <div class="carousel-item @(i == 0 ? "active" : "")">
+                        <div class="position-relative" style="height: 380px; background: url('@(string.IsNullOrEmpty(game.ImageUrl) ? "https://images.unsplash.com/photo-1542751371-adc38448a05e?q=80&w=600" : game.ImageUrl)') center/cover no-repeat;">
+                            <div class="position-absolute bottom-0 start-0 top-0 d-flex flex-column justify-content-center p-5 text-start"
+                                 style="width: 48%; background: linear-gradient(to right, rgba(10, 16, 23, 0.95) 75%, rgba(10, 16, 23, 0)); backdrop-filter: blur(4px);">
+                                <span class="badge bg-danger mb-2 align-self-start fw-bold px-3 py-2 shadow">⭐ GAME NỔI BẬT</span>
+                                <h2 class="text-white fw-bold mb-1 text-truncate" title="@game.Title">@game.Title</h2>
+                                <div class="mb-3">
+                                    <span class="badge bg-dark text-info border border-info border-opacity-50 px-2 py-1 small">@game.Genre</span>
+                                </div>
+                                <p class="text-white-50 small mb-4 text-truncate-3">
+                                    @(string.IsNullOrEmpty(game.Description) ? "Trải nghiệm ngay tựa game đỉnh cao từ nhà phát hành " + game.Publisher + " ngay hôm nay!" : game.Description)
+                                </p>
+                                <div class="d-flex align-items-center gap-3">
+                                    <div>
+                                        @if (game.Price == 0)
+                                        {
+                                            <span class="text-success fw-bold fs-4">FREE</span>
+                                        }
+                                        else
+                                        {
+                                            <span class="text-warning fw-bold fs-4">@game.Price.ToString("N0") VNĐ</span>
+                                        }
+                                    </div>
+                                    <a asp-action="Details" asp-route-id="@game.Id" class="btn btn-info text-dark fw-bold px-4 shadow-sm">Xem chi tiết</a>
+                                    @if (User.IsInRole("Admin"))
+                                    {
+                                        <a asp-action="Edit" asp-route-id="@game.Id" class="btn btn-outline-warning btn-sm fw-bold px-3">✏️ Sửa nhanh</a>
+                                    }
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                }
+            </div>
+        </div>
+    }
+</div>
+
+<div class="container">
+    <div class="d-flex justify-content-between align-items-center mb-4">
+        <h3 class="fw-bold text-info m-0">🎮 KHO TRÒ CHƠI HỆ THỐNG</h3>
+        @if (User.IsInRole("Admin"))
+        {
+            <a asp-action="Create" class="btn btn-danger fw-bold shadow-sm px-4 py-2">➕ THÊM GAME MỚI (ADMIN)</a>
+        }
+    </div>
+
+    <div class="row row-cols-1 row-cols-md-3 row-cols-lg-4 g-4">
+        @foreach (var item in Model)
+        {
+            <div class="col">
+                <div class="card h-100 shadow-lg border-0 rounded-3 overflow-hidden position-relative bg-steam-card transition-hover">
+                    <img src="@(string.IsNullOrEmpty(item.ImageUrl) ? "https://images.unsplash.com/photo-1542751371-adc38448a05e?q=80&w=600" : item.ImageUrl)"
+                         class="card-img-top" alt="@item.Title" style="height: 180px; object-fit: cover;" />
+                    <span class="badge bg-dark bg-opacity-75 position-absolute top-0 start-0 m-2 px-2 py-1.5 small fw-semibold border border-secondary">@item.Genre</span>
+                    <div class="card-body d-flex flex-column p-3">
+                        <h5 class="card-title fw-bold text-white text-truncate mb-1">@item.Title</h5>
+                        <p class="text-white-50 small mb-3">NPH: @(string.IsNullOrEmpty(item.Publisher) ? "Đang cập nhật" : item.Publisher)</p>
+                        @if (User.IsInRole("Admin"))
+                        {
+                            <div class="form-check form-switch mb-3 p-0 d-flex align-items-center justify-content-between rounded bg-dark bg-opacity-25 px-2 py-1.5 border border-secondary border-opacity-25">
+                                <span class="text-white-50 small fw-semibold"><i class="small">⭐ Hiện Banner:</i></span>
+                                <input class="form-check-input m-0 featured-toggle-ajax" type="checkbox" data-game-id="@item.Id" @(item.IsFeatured ? "checked" : "") style="cursor:pointer; width: 2.2em; height: 1.1em;">
+                            </div>
+                        }
+                        <div class="mt-auto d-flex justify-content-between align-items-center">
+                            <div>
+                                @if (item.Price == 0)
+                                {
+                                    <span class="text-success fw-bold fs-5">FREE</span>
+                                }
+                                else
+                                {
+                                    <span class="text-warning fw-bold fs-5">@item.Price.ToString("N0") VNĐ</span>
+                                }
+                            </div>
+                            <a asp-action="Details" asp-route-id="@item.Id" class="btn btn-outline-info btn-sm fw-bold px-3">Chi tiết</a>
+                        </div>
+                    </div>
+                    @if (User.IsInRole("Admin"))
+                    {
+                        <div class="card-footer bg-dark bg-opacity-50 border-top border-secondary d-flex justify-content-around p-2">
+                            <a asp-action="Edit" asp-route-id="@item.Id" class="text-warning text-decoration-none small fw-bold">✏️ Sửa</a>
+                            <span class="text-muted">|</span>
+                            <button type="button" class="text-danger text-decoration-none small fw-bold border-0 bg-transparent" onclick="confirmDelete('@item.Id', '@item.Title.Replace("'", "\\'")')">❌ Xóa</button>
+                        </div>
+                    }
+                </div>
+            </div>
+        }
+    </div>
+</div>
+
+<style>
+    .bg-steam-card {
+        background: rgba(23, 38, 54, 0.7) !important;
+        backdrop-filter: blur(5px);
+        border: 1px solid rgba(102, 192, 244, 0.1) !important;
+    }
+
+    .transition-hover {
+        transition: all 0.3s ease-in-out;
+    }
+
+        .transition-hover:hover {
+            transform: translateY(-6px);
+            border: 1px solid rgba(102, 192, 244, 0.5) !important;
+            box-shadow: 0 12px 24px rgba(0, 0, 0, 0.5) !important;
+        }
+
+    .form-check-input:checked {
+        background-color: #66c0f4 !important;
+        border-color: #66c0f4 !important;
+    }
+</style>
+
+<script src="https://code.jquery.com/jquery-3.6.0.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/sweetalert2@11"></script>
+
+<script>
+    $(document).ready(function () {
+    $('.featured-toggle-ajax').change(function () {
+    var gameId = $(this).data('game-id');
+    var isChecked = $(this).is(':checked');
+    $.ajax({
+    url: '/Games/ToggleFeatured',
+    type: 'POST',
+    data: { id: gameId, isFeatured: isChecked },
+    success: function (response) {
+    if (response.success) { location.reload(); }
+    else { alert('Có lỗi xảy ra: ' + response.message); }
+    }
+    });
+    });
+    });
+
+    function confirmDelete(gameId, gameTitle) {
+    Swal.fire({
+    title: 'Bạn có chắc chắn?',
+    text: `Bạn muốn xóa vĩnh viễn game "${gameTitle}" không?`,
+    icon: 'warning',
+    showCancelButton: true,
+    confirmButtonColor: '#d33',
+    cancelButtonColor: '#6c757d',
+    confirmButtonText: 'Đồng ý, xóa!',
+    cancelButtonText: 'Hủy'
+    }).then((result) => {
+    if (result.isConfirmed) {
+    var form = $('<form>', { 'method': 'POST', 'action': '/Games/Delete/' + gameId });
+    var token = '@Html.AntiForgeryToken()';
+    var tokenInput = $(token).val();
+    form.append($('<input>', { 'type': 'hidden', 'name': '__RequestVerificationToken', 'value': tokenInput }));
+    form.appendTo('body').submit();
+    }
+    });
+    }
+</script>

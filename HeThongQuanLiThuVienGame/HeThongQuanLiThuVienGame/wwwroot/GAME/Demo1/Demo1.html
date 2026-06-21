@@ -1,0 +1,422 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+    <meta charset="UTF-8">
+    <title>Dark Forest Demo</title>
+    <style>
+        html, body {
+            margin: 0;
+            padding: 0;
+            background: #0a0a12;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            font-family: 'Georgia', serif;
+            color: #cfd8e6;
+            overflow: hidden;
+            height: 100%;
+        }
+
+        #title {
+            margin-top: 14px;
+            font-size: 22px;
+            letter-spacing: 4px;
+            color: #a8c0e8;
+            text-shadow: 0 0 12px rgba(140,180,255,0.6);
+        }
+
+        #gameCanvas {
+            margin-top: 10px;
+            border: 2px solid #2a3550;
+            box-shadow: 0 0 40px rgba(80,100,180,0.35);
+            background: #0d0f1a;
+            /* Khử nhòe ảnh pixel khi co giãn quy mô màn hình */
+            image-rendering: pixelated;
+        }
+
+        #hud {
+            width: 800px;
+            margin-top: 8px;
+            display: flex;
+            justify-content: space-between;
+            font-size: 13px;
+            color: #8fa3c8;
+        }
+
+        #help {
+            margin-top: 6px;
+            font-size: 12px;
+            color: #5f6f95;
+            text-align: center;
+            line-height: 1.6;
+        }
+
+        .bar {
+            width: 160px;
+            height: 10px;
+            background: #1a1f30;
+            border: 1px solid #3a4566;
+            border-radius: 3px;
+            overflow: hidden;
+        }
+
+        .barFill {
+            height: 100%;
+            background: linear-gradient(90deg,#7fd0ff,#a8e0ff);
+        }
+
+        .enemyBarFill {
+            height: 100%;
+            background: linear-gradient(90deg,#ff7f7f,#ff5050);
+        }
+    </style>
+</head>
+<body>
+
+    <div id="title">✦ THE SUNKEN GROVE ✦</div>
+    <canvas id="gameCanvas" width="800" height="450"></canvas>
+
+    <div id="hud">
+        <div>Linh hồn (HP) <div class="bar"><div id="hpBar" class="barFill" style="width:100%"></div></div></div>
+        <div id="status">Chạm vào Hồn Ma để chiến đấu</div>
+        <div>Kẻ thù <div class="bar"><div id="enemyBar" class="enemyBarFill" style="width:100%"></div></div></div>
+    </div>
+
+    <div id="help">
+        ← → di chuyển &nbsp;|&nbsp; Space / W nhảy (nhảy đôi) &nbsp;|&nbsp; J tấn công &nbsp;|&nbsp; Tiêu diệt Hồn Ma để hồi máu
+    </div>
+
+    <script>
+        const canvas = document.getElementById('gameCanvas');
+        const ctx = canvas.getContext('2d');
+        const W = canvas.width, H = canvas.height;
+
+        // ---------- 1. TẢI TÀI NGUYÊN ẢNH (SPRITE SHEETS) ----------
+        const imgPlayerIdle = new Image(); imgPlayerIdle.src = 'assets/player_idle.png';
+        const imgPlayerRun = new Image(); imgPlayerRun.src = 'assets/player_run.png';
+        const imgPlayerAttack = new Image(); imgPlayerAttack.src = 'assets/player_attack.png';
+
+        let loadedAssets = 0;
+        const totalAssets = 3;
+        function assetLoaded() { loadedAssets++; }
+        imgPlayerIdle.onload = assetLoaded;
+        imgPlayerRun.onload = assetLoaded;
+        imgPlayerAttack.onload = assetLoaded;
+
+        // Kích thước mặc định cho một ô vuông nhân vật (thay đổi nếu ảnh của tác giả lớn hơn)
+        const SPRITE_W = 64;
+        const SPRITE_H = 64;
+
+        // ---------- Input ----------
+        const keys = {};
+        window.addEventListener('keydown', e => {
+            keys[e.code] = true;
+            if (e.code === 'KeyJ') attack();
+        });
+        window.addEventListener('keyup', e => keys[e.code] = false);
+
+        // ---------- World ----------
+        const GRAVITY = 0.55;
+        const GROUND_FRICTION = 0.85;
+        const platforms = [
+            { x: 0, y: 400, w: 800, h: 50 },
+            { x: 120, y: 300, w: 150, h: 18 },
+            { x: 340, y: 230, w: 160, h: 18 },
+            { x: 560, y: 300, w: 140, h: 18 },
+            { x: 60, y: 170, w: 120, h: 18 },
+        ];
+
+        // Floating spirit particles (atmosphere)
+        const particles = [];
+        for (let i = 0; i < 40; i++) {
+            particles.push({
+                x: Math.random() * W, y: Math.random() * H,
+                r: Math.random() * 1.8 + 0.5,
+                speed: Math.random() * 0.3 + 0.05,
+                drift: Math.random() * 0.6 - 0.3,
+                alpha: Math.random() * 0.5 + 0.2
+            });
+        }
+
+        // ---------- Player ----------
+        const player = {
+            // Giữ nguyên hộp va chạm vật lý nhỏ gọn để tránh kẹt map
+            x: 60, y: 350, w: 24, h: 36,
+            vx: 0, vy: 0,
+            speed: 3.2,
+            onGround: false,
+            jumps: 0,
+            maxJumps: 2,
+            facing: 1,
+            hp: 100, maxHp: 100,
+            attackCooldown: 0,
+            attackTimer: 0,
+            invuln: 0,
+
+            // Các thuộc tính phục vụ diễn hoạt Animation
+            state: 'IDLE', // IDLE, RUN, ATTACK
+            animFrame: 0,
+            animTimer: 0,
+            animSpeed: 6  // Số lượng frame game duy trì cho một dáng ảnh (càng nhỏ càng mượt/nhanh)
+        };
+
+        // ---------- Enemy (Hồn Ma) ----------
+        const enemy = {
+            x: 420, y: 184, w: 28, h: 34,
+            vx: 1.1,
+            minX: 350, maxX: 480,
+            hp: 60, maxHp: 60,
+            alive: true,
+            hitFlash: 0
+        };
+
+        let statusText = "Chạm vào Hồn Ma để chiến đấu";
+
+        function attack() {
+            if (player.attackCooldown <= 0 && player.hp > 0) {
+                // 4 dáng * 6 tốc độ chuyển frame = 24 frame thời gian duy trì hành động chém
+                player.attackTimer = 24;
+                player.attackCooldown = 32;
+                player.state = 'ATTACK';
+                player.animFrame = 0;
+                player.animTimer = 0;
+            }
+        }
+
+        function rectsOverlap(a, b) {
+            return a.x < b.x + b.w && a.x + a.w > b.x && a.y < b.y + b.h && a.y + a.h > b.y;
+        }
+
+        function update() {
+            // --- Phân loại Trạng thái Animation của Người chơi ---
+            if (player.attackTimer > 0) {
+                player.state = 'ATTACK';
+            } else if (!player.onGround) {
+                player.state = 'IDLE';
+            } else if (Math.abs(player.vx) > 0.5) {
+                player.state = 'RUN';
+            } else {
+                player.state = 'IDLE';
+            }
+
+            // --- Đồng bộ tính toán khung hình theo đúng số lượng dáng của ông ---
+            player.animTimer++;
+            let maxFrames = 10; // Đứng yên mặc định có 10 dáng
+            if (player.state === 'RUN') maxFrames = 10;     // Chạy bộ có 10 dáng
+            if (player.state === 'ATTACK') maxFrames = 4;   // Tấn công có 4 dáng
+
+            if (player.animTimer >= player.animSpeed) {
+                player.animFrame = (player.animFrame + 1) % maxFrames;
+                player.animTimer = 0;
+            }
+
+            // --- Player horizontal movement ---
+            if (player.attackTimer <= 0) {
+                if (keys['ArrowLeft']) { player.vx = -player.speed; player.facing = -1; }
+                else if (keys['ArrowRight']) { player.vx = player.speed; player.facing = 1; }
+                else { player.vx *= GROUND_FRICTION; if (Math.abs(player.vx) < 0.05) player.vx = 0; }
+            } else {
+                player.vx *= 0.75; // Khựng nhẹ quán tính di chuyển lại khi chém kiếm
+            }
+
+            // --- Jump ---
+            if ((keys['Space'] || keys['KeyW']) && !player.jumpPressed && player.attackTimer <= 0) {
+                if (player.jumps < player.maxJumps) {
+                    player.vy = -9.5;
+                    player.jumps++;
+                }
+                player.jumpPressed = true;
+            }
+            if (!keys['Space'] && !keys['KeyW']) player.jumpPressed = false;
+
+            // --- Gravity ---
+            player.vy += GRAVITY;
+            if (player.vy > 14) player.vy = 14;
+
+            // --- Apply movement ---
+            player.x += player.vx;
+            player.y += player.vy;
+            player.x = Math.max(0, Math.min(W - player.w, player.x));
+
+            // --- Platform collision ---
+            player.onGround = false;
+            for (const p of platforms) {
+                const feet = { x: player.x, y: player.y + player.h - 4, w: player.w, h: 8 };
+                if (rectsOverlap(feet, p) && player.vy >= 0 &&
+                    player.y + player.h - player.vy <= p.y + 2) {
+                    player.y = p.y - player.h;
+                    player.vy = 0;
+                    player.onGround = true;
+                    player.jumps = 0;
+                }
+            }
+            if (player.y > H) {
+                player.x = 60; player.y = 350; player.vy = 0;
+                player.hp -= 15;
+            }
+
+            // --- Attack cooldown/timer ---
+            if (player.attackCooldown > 0) player.attackCooldown--;
+            if (player.attackTimer > 0) player.attackTimer--;
+            if (player.invuln > 0) player.invuln--;
+
+            // --- Attack hitbox check ---
+            if (player.attackTimer > 4 && enemy.alive) {
+                const reach = 35;
+                const hitbox = {
+                    x: player.facing > 0 ? player.x + player.w : player.x - reach,
+                    y: player.y - 4, w: reach, h: player.h + 8
+                };
+                if (rectsOverlap(hitbox, enemy) && enemy.hitFlash <= 0) {
+                    enemy.hp -= 12;
+                    enemy.hitFlash = 8;
+                    if (enemy.hp <= 0) {
+                        enemy.alive = false;
+                        statusText = "Hồn Ma đã được giải thoát. +20 Linh hồn";
+                        player.hp = Math.min(player.maxHp, player.hp + 20);
+                    }
+                }
+            }
+            if (enemy.hitFlash > 0) enemy.hitFlash--;
+
+            // --- Enemy movement & collision with player ---
+            if (enemy.alive) {
+                enemy.x += enemy.vx;
+                if (enemy.x < enemy.minX || enemy.x + enemy.w > enemy.maxX) enemy.vx *= -1;
+
+                if (rectsOverlap(player, enemy) && player.invuln <= 0) {
+                    player.hp -= 10;
+                    player.invuln = 45;
+                    statusText = "Bị tấn công! -10 HP";
+                    player.vx = (player.x < enemy.x ? -1 : 1) * 4;
+                    player.vy = -4;
+                }
+            }
+
+            if (player.hp <= 0) {
+                player.hp = 0;
+                statusText = "Bạn đã ngã xuống... (nhấn R để thử lại)";
+                if (keys['KeyR']) {
+                    player.hp = player.maxHp;
+                    player.x = 60; player.y = 350; player.vy = 0;
+                    enemy.hp = enemy.maxHp; enemy.alive = true;
+                    statusText = "Chạm vào Hồn Ma để chiến đấu";
+                }
+            }
+
+            // --- Particles drift ---
+            for (const pt of particles) {
+                pt.y -= pt.speed;
+                pt.x += pt.drift * 0.2;
+                if (pt.y < -5) pt.y = H + 5;
+                if (pt.x < -5) pt.x = W + 5;
+                if (pt.x > W + 5) pt.x = -5;
+            }
+
+            // --- HUD ---
+            document.getElementById('hpBar').style.width = Math.max(0, (player.hp / player.maxHp * 100)) + '%';
+            document.getElementById('enemyBar').style.width = (enemy.alive ? (enemy.hp / enemy.maxHp * 100) : 0) + '%';
+            document.getElementById('status').textContent = statusText;
+        }
+
+        function draw() {
+            // Background gradient
+            const grad = ctx.createLinearGradient(0, 0, 0, H);
+            grad.addColorStop(0, '#10131f');
+            grad.addColorStop(1, '#04050a');
+            ctx.fillStyle = grad;
+            ctx.fillRect(0, 0, W, H);
+
+            // Particles (spirits)
+            for (const pt of particles) {
+                ctx.beginPath();
+                ctx.arc(pt.x, pt.y, pt.r, 0, Math.PI * 2);
+                ctx.fillStyle = `rgba(150,190,255,${pt.alpha})`;
+                ctx.fill();
+            }
+
+            // Platforms
+            for (const p of platforms) {
+                ctx.fillStyle = '#1c2230';
+                ctx.fillRect(p.x, p.y, p.w, p.h);
+                ctx.fillStyle = '#3a4a6e';
+                ctx.fillRect(p.x, p.y, p.w, 3);
+            }
+
+            // Enemy
+            if (enemy.alive) {
+                ctx.fillStyle = enemy.hitFlash > 0 ? '#ffffff' : '#9b5fff';
+                ctx.shadowColor = '#9b5fff';
+                ctx.shadowBlur = 15;
+                ctx.fillRect(enemy.x, enemy.y, enemy.w, enemy.h);
+                ctx.shadowBlur = 0;
+                ctx.fillStyle = '#ffe8ff';
+                ctx.fillRect(enemy.x + 6, enemy.y + 10, 4, 4);
+                ctx.fillRect(enemy.x + enemy.w - 10, enemy.y + 10, 4, 4);
+            }
+
+            // ---------- QUẢN LÝ VẼ PLAYER (ẢNH HIỆP SĨ HOẶC HỘP PHÒNG HỜ) ----------
+            ctx.save();
+            if (player.invuln > 0 && Math.floor(player.invuln / 4) % 2 === 0) {
+                ctx.globalAlpha = 0.4;
+            }
+
+            if (loadedAssets >= totalAssets) {
+                // ⚔️ RENDER ẢNH SPRITE SHEET ⚔️
+                // Di chuyển tâm vẽ về chính giữa đáy hộp va chạm
+                ctx.translate(player.x + player.w / 2, player.y + player.h);
+                ctx.scale(player.facing, 1); // Tự động lật ảnh đảo chiều theo hướng di chuyển
+
+                let currentImg = imgPlayerIdle;
+                if (player.state === 'RUN') currentImg = imgPlayerRun;
+                if (player.state === 'ATTACK') currentImg = imgPlayerAttack;
+
+                ctx.drawImage(
+                    currentImg,
+                    player.animFrame * SPRITE_W, 0, SPRITE_W, SPRITE_H, // Cắt ô vuông từ dải ảnh ngang
+                    -SPRITE_W / 2, -SPRITE_H,                         // Căn chỉnh ảnh ôm khít hộp va chạm vật lý
+                    SPRITE_W, SPRITE_H
+                );
+            } else {
+                // 🛡️ CHẾ ĐỘ DỰ PHÒNG: Hiện khối vuông nếu đường dẫn hoặc ảnh assets bị lỗi
+                ctx.fillStyle = '#cfe8ff';
+                ctx.shadowColor = '#8fc3ff';
+                ctx.shadowBlur = 12;
+                ctx.fillRect(player.x, player.y, player.w, player.h);
+                ctx.shadowBlur = 0;
+            }
+            ctx.restore();
+
+            // ---------- HIỆU ỨNG VÒNG CUNG NĂNG LƯỢNG KHI CHÉM KIẾM ----------
+            if (player.attackTimer > 2) {
+                ctx.save();
+                ctx.beginPath();
+                // Tạo màu xanh lam neon rực sáng
+                ctx.strokeStyle = 'rgba(140, 210, 255, 0.9)';
+                ctx.lineWidth = 4;
+                ctx.shadowColor = '#00beff';
+                ctx.shadowBlur = 14;
+
+                // Vẽ cung tròn dựa theo hướng quay mặt của hiệp sĩ
+                if (player.facing > 0) {
+                    ctx.arc(player.x + player.w + 6, player.y + player.h / 2, 26, -Math.PI / 2.3, Math.PI / 2.3);
+                } else {
+                    ctx.arc(player.x - 6, player.y + player.h / 2, 26, Math.PI - Math.PI / 2.3, Math.PI + Math.PI / 2.3);
+                }
+
+                ctx.stroke();
+                ctx.restore();
+            }
+
+            requestAnimationFrame(loop);
+        }
+
+        function loop() {
+            update();
+            draw();
+        }
+        loop();
+    </script>
+
+</body>
+</html>

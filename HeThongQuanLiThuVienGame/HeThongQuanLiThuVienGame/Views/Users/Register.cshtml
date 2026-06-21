@@ -1,0 +1,255 @@
+﻿@{
+    Layout = null;
+}
+
+<style>
+    .register-modal {
+        background: #0f1117;
+        border-radius: 16px;
+        padding: 0;
+        overflow: hidden;
+    }
+
+    .register-header {
+        background: linear-gradient(135deg, #1a1f2e 0%, #0f1117 100%);
+        padding: 28px 32px 20px;
+        border-bottom: 1px solid #1e2535;
+        position: relative;
+    }
+
+    .register-header h4 {
+        font-size: 1.1rem;
+        font-weight: 700;
+        letter-spacing: 2px;
+        color: #4ade80;
+        margin: 0;
+    }
+
+    .register-header .subtitle {
+        font-size: 0.75rem;
+        color: #4b5563;
+        margin-top: 4px;
+        letter-spacing: 0.5px;
+    }
+
+    .register-body {
+        padding: 24px 32px 32px;
+    }
+
+    .field-group {
+        margin-bottom: 16px;
+    }
+
+    .field-group label {
+        display: block;
+        font-size: 0.7rem;
+        font-weight: 600;
+        letter-spacing: 1.5px;
+        text-transform: uppercase;
+        color: #6b7280;
+        margin-bottom: 6px;
+    }
+
+    .field-group input {
+        width: 100%;
+        background: #1a1f2e;
+        border: 1px solid #1e2535;
+        border-radius: 8px;
+        padding: 10px 14px;
+        color: #e5e7eb;
+        font-size: 0.875rem;
+        transition: border-color 0.2s, box-shadow 0.2s;
+        outline: none;
+        box-sizing: border-box;
+    }
+
+    .field-group input:focus {
+        border-color: #4ade80;
+        box-shadow: 0 0 0 3px rgba(74, 222, 128, 0.08);
+    }
+
+    .field-group input::placeholder {
+        color: #374151;
+    }
+
+    .field-row {
+        display: grid;
+        grid-template-columns: 1fr 1fr;
+        gap: 12px;
+    }
+
+    .btn-register {
+        width: 100%;
+        background: #4ade80;
+        color: #0a0d14;
+        border: none;
+        border-radius: 8px;
+        padding: 12px;
+        font-size: 0.8rem;
+        font-weight: 700;
+        letter-spacing: 2px;
+        text-transform: uppercase;
+        cursor: pointer;
+        margin-top: 8px;
+        transition: background 0.2s, transform 0.1s;
+    }
+
+    .btn-register:hover:not(:disabled) {
+        background: #86efac;
+    }
+
+    .btn-register:active:not(:disabled) {
+        transform: scale(0.99);
+    }
+
+    .btn-register:disabled {
+        background: #1e2535;
+        color: #374151;
+        cursor: not-allowed;
+    }
+
+    .auth-alert {
+        border-radius: 8px;
+        padding: 10px 14px;
+        font-size: 0.8rem;
+        margin-bottom: 16px;
+        display: none;
+    }
+
+    .auth-alert.error {
+        background: rgba(239, 68, 68, 0.1);
+        border: 1px solid rgba(239, 68, 68, 0.3);
+        color: #f87171;
+    }
+
+    .auth-alert.success {
+        background: rgba(74, 222, 128, 0.1);
+        border: 1px solid rgba(74, 222, 128, 0.3);
+        color: #4ade80;
+    }
+
+    .login-link {
+        text-align: center;
+        margin-top: 20px;
+        font-size: 0.78rem;
+        color: #4b5563;
+    }
+
+    .login-link a {
+        color: #4ade80;
+        text-decoration: none;
+        font-weight: 600;
+    }
+
+    .login-link a:hover {
+        text-decoration: underline;
+    }
+
+    .divider {
+        border: none;
+        border-top: 1px solid #1e2535;
+        margin: 20px 0 16px;
+    }
+</style>
+
+<div class="register-modal">
+    <div class="register-header">
+        <div class="d-flex justify-content-between align-items-start">
+            <div>
+                <h4>ĐĂNG KÝ TÀI KHOẢN</h4>
+                <div class="subtitle">Tạo tài khoản để trải nghiệm kho game</div>
+            </div>
+            <button type="button" class="btn-close btn-close-white opacity-50" data-bs-dismiss="modal" aria-label="Close"></button>
+        </div>
+    </div>
+
+    <div class="register-body">
+        <div class="auth-alert error" id="authError"></div>
+        <div class="auth-alert success" id="authSuccess"></div>
+
+        <form id="authForm" asp-controller="Users" asp-action="Register" method="post">
+
+            <div class="field-row">
+                <div class="field-group">
+                    <label>Tên tài khoản</label>
+                    <input type="text" name="username" placeholder="vd: gamer123" required />
+                </div>
+                <div class="field-group">
+                    <label>Biệt danh</label>
+                    <input type="text" name="nickname" placeholder="Tên hiển thị" required />
+                </div>
+            </div>
+
+            <div class="field-group">
+                <label>Ngày sinh</label>
+                <input type="date" name="dateOfBirth" required />
+            </div>
+
+            <div class="field-row">
+                <div class="field-group">
+                    <label>Mật khẩu</label>
+                    <input type="password" name="password" placeholder="••••••••" required />
+                </div>
+                <div class="field-group">
+                    <label>Xác nhận</label>
+                    <input type="password" name="confirmPassword" placeholder="••••••••" required />
+                </div>
+            </div>
+
+            <button type="submit" id="submitBtn" class="btn-register">ĐĂNG KÝ NGAY</button>
+        </form>
+
+        <hr class="divider" />
+
+        <div class="login-link">
+            Đã có tài khoản? <a href="#" onclick="openAuthModal('/Users/Login')">Đăng nhập tại đây</a>
+        </div>
+    </div>
+</div>
+
+<script>
+    const form = document.getElementById('authForm');
+
+    if (!form.dataset.bound) {
+        form.dataset.bound = 'true';
+
+        form.addEventListener('submit', async function(e) {
+            e.preventDefault();
+            e.stopImmediatePropagation();
+
+            const btn = document.getElementById('submitBtn');
+            const errorBox = document.getElementById('authError');
+            const successBox = document.getElementById('authSuccess');
+
+            btn.disabled = true;
+            btn.textContent = 'Đang xử lý...';
+            errorBox.style.display = 'none';
+            successBox.style.display = 'none';
+
+            try {
+                const res = await fetch(form.action, {
+                    method: 'POST',
+                    body: new FormData(form)
+                });
+
+                const data = await res.json();
+
+                if (data.success) {
+                    successBox.textContent = '✓ Đăng ký thành công! Đang chuyển đến đăng nhập...';
+                    successBox.style.display = 'block';
+                    setTimeout(() => openAuthModal('/Users/Login'), 1500);
+                } else {
+                    errorBox.textContent = data.message;
+                    errorBox.style.display = 'block';
+                    btn.disabled = false;
+                    btn.textContent = 'ĐĂNG KÝ NGAY';
+                }
+            } catch {
+                errorBox.textContent = 'Lỗi kết nối, vui lòng thử lại!';
+                errorBox.style.display = 'block';
+                btn.disabled = false;
+                btn.textContent = 'ĐĂNG KÝ NGAY';
+            }
+        });
+    }
+</script>

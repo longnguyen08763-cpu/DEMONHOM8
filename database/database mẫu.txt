@@ -1,0 +1,91 @@
+CREATE DATABASE ThuVienGameDB;
+
+USE ThuVienGameDB;
+
+IF OBJECT_ID('dbo.v_DanhSachMuaGameChiTiet', 'V') IS NOT NULL DROP VIEW dbo.v_DanhSachMuaGameChiTiet;
+IF OBJECT_ID('dbo.TopUpRequests', 'U') IS NOT NULL DROP TABLE dbo.TopUpRequests;
+IF OBJECT_ID('dbo.BoughtGames', 'U') IS NOT NULL DROP TABLE dbo.BoughtGames;
+IF OBJECT_ID('dbo.Games', 'U') IS NOT NULL DROP TABLE dbo.Games;
+IF OBJECT_ID('dbo.Users', 'U') IS NOT NULL DROP TABLE dbo.Users;
+
+CREATE TABLE dbo.Users (
+    Id INT IDENTITY(1,1) PRIMARY KEY,
+    Username NVARCHAR(100) NOT NULL,
+    Password NVARCHAR(100) NOT NULL,
+    Nickname NVARCHAR(100) NULL,
+    Role NVARCHAR(50) NOT NULL DEFAULT 'User',
+    WalletBalance DECIMAL(18,2) NOT NULL DEFAULT 0.00,
+    DateOfBirth DATETIME NULL
+);
+
+CREATE TABLE dbo.Games (
+    Id INT IDENTITY(1,1) PRIMARY KEY,
+    Title NVARCHAR(255) NOT NULL,
+    Genre NVARCHAR(100) NOT NULL,
+    Price DECIMAL(18,2) NOT NULL,
+    Publisher NVARCHAR(255) NULL,
+    ImageUrl NVARCHAR(MAX) NULL,
+    Description NVARCHAR(MAX) NULL,
+    IsFeatured BIT NOT NULL DEFAULT 0,
+    MinSystemRequirements NVARCHAR(MAX) NULL,
+    RecSystemRequirements NVARCHAR(MAX) NULL
+);
+
+CREATE TABLE dbo.BoughtGames (
+    Id INT IDENTITY(1,1) PRIMARY KEY,
+    UserId INT NOT NULL,
+    GameId INT NOT NULL,
+    PurchaseDate DATETIME NOT NULL DEFAULT GETDATE(),
+    CONSTRAINT FK_BoughtGames_Users FOREIGN KEY (UserId) REFERENCES dbo.Users(Id) ON DELETE CASCADE,
+    CONSTRAINT FK_BoughtGames_Games FOREIGN KEY (GameId) REFERENCES dbo.Games(Id) ON DELETE CASCADE
+);
+
+CREATE TABLE dbo.TopUpRequests (
+    Id INT IDENTITY(1,1) PRIMARY KEY,
+    UserId INT NOT NULL,
+    Amount DECIMAL(18,2) NOT NULL,
+    Status NVARCHAR(50) NOT NULL DEFAULT 'Pending',
+    CreatedAt DATETIME NOT NULL DEFAULT GETDATE(),
+    CONSTRAINT FK_TopUpRequests_Users FOREIGN KEY (UserId) REFERENCES dbo.Users(Id) ON DELETE CASCADE
+);
+
+SET IDENTITY_INSERT dbo.Users ON;
+INSERT INTO dbo.Users (Id, Username, Password, Nickname, Role, WalletBalance, DateOfBirth) VALUES
+(1, 'admin', '123', N'Quản Trị Viên', 'Admin', 0, '2000-01-01'),
+(2, 'user1', '123', N'con trai chủ tịch', 'User', 10000000, '2005-05-15');
+SET IDENTITY_INSERT dbo.Users OFF;
+GO
+
+CREATE VIEW dbo.v_DanhSachMuaGameChiTiet AS
+SELECT 
+    bg.Id AS [Mã Lượt Mua],
+    u.Username AS [Tên Đăng Nhập],
+    u.Nickname AS [Biệt Danh],
+    g.Title AS [Tên Game],
+    bg.PurchaseDate AS [Ngày Mua Game]
+FROM dbo.BoughtGames bg
+INNER JOIN dbo.Users u ON bg.UserId = u.Id
+INNER JOIN dbo.Games g ON bg.GameId = g.Id;
+
+CREATE TABLE LichSuGiaoDich (
+    Id INT IDENTITY(1,1) PRIMARY KEY,
+    UserId INT NOT NULL,
+    TransactionDate DATETIME NOT NULL,
+    ItemName NVARCHAR(255) NOT NULL,      -- Tên game hoặc "Ví coin"
+    TransactionType NVARCHAR(50) NOT NULL, -- "Mua" hoặc "Nạp"
+    Amount DECIMAL(18,2) NOT NULL,         -- Giá gốc giao dịch
+    AmountChange DECIMAL(18,2) NOT NULL,   -- Thay đổi: (+) hoặc (-)
+    BalanceAfter DECIMAL(18,2) NOT NULL,   -- Số dư sau giao dịch
+    CONSTRAINT FK_LichSuGiaoDich_Users FOREIGN KEY (UserId) REFERENCES Users(Id) ON DELETE CASCADE
+);
+
+CREATE TABLE TheLoaiGame (
+    Id INT IDENTITY(1,1) PRIMARY KEY,
+    Name NVARCHAR(100) NOT NULL UNIQUE
+);
+
+INSERT INTO TheLoaiGame (Name) VALUES 
+(N'Hành động'), (N'Phiêu lưu'), (N'Nhập vai (RPG)'), (N'Chiến thuật'), 
+(N'Mô phỏng'), (N'Sinh tồn'), (N'Thế giới mở'), (N'Kinh dị'), 
+(N'Bắn súng (FPS)'), (N'Đua tốc độ'), (N'Soulslike'), (N'Anime'), 
+(N'Chơi đơn'), (N'Chơi nhiều người');
